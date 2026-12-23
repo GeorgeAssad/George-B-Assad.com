@@ -29,8 +29,9 @@ const defaultDeps = (): CheckoutDeps => ({ repos: getRepositories(), services: g
 /** Hash of exactly what was priced, so a session cannot be reused for a different cart. */
 export async function hashCart(items: readonly CartItem[], country: string, gift?: CheckoutRequest["gift"]): Promise<string> {
   const canonical = items.map((i) => ({
-    p: i.productId, s: i.sizeId, c: i.carSlug, t: i.templateId, q: i.quantity,
-    n: i.customization.name, x: i.customization.text ?? "", y: i.customization.year ?? "", l: i.customization.location ?? "",
+    p: i.productId, s: i.sizeId, b: i.colour, q: i.quantity,
+    // The car: which ready-made poster, or every word the customer wrote about their own.
+    ...(i.brief ? { car: [i.brief.brand, i.brief.model, i.brief.year, i.brief.paint, i.brief.notes ?? ""] } : { c: i.carSlug }),
   }));
   // The gift choice is part of what was confirmed, so it is bound too (only when present, so older sessions still verify).
   return sha256Hex(JSON.stringify(gift ? { canonical, country, gift: { note: gift.note ?? "" } } : { canonical, country }));
@@ -105,12 +106,11 @@ export async function confirmCheckout(input: { sessionId: string; checkout: Chec
     productId: line.item.productId,
     sku: line.sku,
     productName: line.productName,
-    carSlug: line.item.carSlug,
     vehicleName: line.vehicleName,
-    templateId: line.item.templateId,
+    colour: line.item.colour,
+    ...(line.item.brief ? { brief: line.item.brief } : { carSlug: line.item.carSlug }),
     sizeId: line.item.sizeId,
     sizeLabel: line.sizeLabel,
-    customization: line.item.customization,
     quantity: line.item.quantity,
     unitPrice: line.unitPrice,
     lineTotal: line.lineTotal,

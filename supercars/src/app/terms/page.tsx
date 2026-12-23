@@ -12,7 +12,7 @@ export default function TermsPage() {
       <LegalSection title="What the final terms will cover">
         <ul className="list-disc space-y-1 pl-5">
           <li>Ordering, pricing and payment</li>
-          <li>Personalized products and content you provide</li>
+          <li>Posters of your own car and content you provide</li>
           <li>Production, delivery and risk of loss</li>
           <li>Cancellations, returns and consumer rights</li>
           <li>Intellectual property and use of vehicle names</li>

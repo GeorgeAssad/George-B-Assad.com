@@ -1,8 +1,8 @@
 import type { Address, Customer } from "./customer";
-import type { Customization } from "./cart";
-import type { SizeId, TemplateId } from "./catalog";
+import type { SizeId } from "./catalog";
 import type { Money } from "./money";
 import type { Shipment } from "./fulfillment";
+import type { CarBrief, PosterColour } from "./poster";
 
 /* ORDER DOMAIN — server-authored. Every field here is set by the server;
  * a client may never specify owner, payment status or fulfilment status. */
@@ -30,22 +30,24 @@ export interface Payment {
   readonly demo: boolean;
 }
 
-export interface OrderItem {
+interface OrderItemBase {
   readonly id: string;
   readonly productId: string;
   readonly sku: string;
   readonly productName: string;
-  readonly carSlug: string;
+  readonly colour: PosterColour;
   readonly vehicleName: string;
-  readonly templateId: TemplateId;
   readonly sizeId: SizeId;
   readonly sizeLabel: string;
-  readonly customization: Customization;
   readonly quantity: number;
   /** Server snapshot at order time. */
   readonly unitPrice: Money;
   readonly lineTotal: Money;
 }
+
+/** A ready-made poster, or one made from the customer's description of their car. */
+export type OrderItem = OrderItemBase &
+  ({ readonly carSlug: string; readonly brief?: never } | { readonly brief: CarBrief; readonly carSlug?: never });
 
 export interface Order {
   /** Human-friendly public order number, e.g. "SC-7K3M9Q". */
@@ -77,10 +79,17 @@ export interface PublicOrderView {
   readonly status: OrderStatus;
   readonly createdAt: string;
   readonly estimatedDelivery: { readonly from: string; readonly to: string };
-  readonly items: readonly Pick<
-    OrderItem,
-    "productName" | "vehicleName" | "templateId" | "sizeLabel" | "quantity"
-  >[];
+  readonly items: readonly {
+    readonly productName: string;
+    readonly vehicleName: string;
+    readonly colour: PosterColour;
+    /** Ready-made posters: which one, for its picture. */
+    readonly carSlug?: string;
+    /** Own-car posters: the words printed on it (never the notes or the paint). */
+    readonly car?: Pick<CarBrief, "brand" | "model" | "year">;
+    readonly sizeLabel: string;
+    readonly quantity: number;
+  }[];
   readonly shipTo: { readonly city: string; readonly country: string };
   readonly timeline: readonly TimelineEntry[];
   readonly shipment?: Pick<Shipment, "carrier" | "trackingNumber" | "status">;

@@ -2,7 +2,7 @@
   "name": "supercars",
   "version": "0.1.0",
   "private": true,
-  "description": "SuperCars — personalised automotive artwork storefront (prototype)",
+  "description": "SuperCars — car poster storefront (prototype)",
   "engines": {
     "node": ">=22"
   },
@@ -23,13 +23,13 @@
     "cf:preview": "npm run cf:build && wrangler dev",
     "cf:dryrun": "wrangler deploy --dry-run --outdir .wrangler/dryrun",
     "verify": "npm run lint && npm run typecheck && npm test && npm run check:secrets && npm run audit:code && npm run build && npm run check:bundle",
-    "photos:fetch": "node scripts/fetch-photos.mjs",
-    "photos:process": "node scripts/process-photos.mjs",
-    "photos:cutout": "node scripts/process-photos.mjs --framed && python3 scripts/cutout-photos.py"
+    "posters:process": "node scripts/process-posters.mjs",
+    "room:process": "node scripts/process-room.mjs",
+    "veil:make": "node scripts/make-car-veil.mjs"
   },
   "dependencies": {
     "@fontsource-variable/inter": "^5.3.0",
-    "@fontsource/barlow-condensed": "^5.3.0",
+    "@fontsource-variable/tektur": "^5.3.1",
     "next": "^16.3.7",
     "react": "^19.3.0",
     "react-dom": "^19.3.0",

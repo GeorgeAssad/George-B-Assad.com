@@ -2,16 +2,17 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import type { CarEntry, DesignTemplate } from "@/domain/catalog";
 import type { Order, PublicOrderView } from "@/domain/order";
-import { PosterPreview } from "@/components/poster/PosterPreview";
+import { LinePicture } from "@/components/posters/LinePicture";
+import { HungWall } from "./HungPosters";
+import { COLOUR_LABEL } from "@/domain/poster";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Price } from "@/components/ui/Price";
 import { IconArrow, IconGift, IconPackage } from "@/components/ui/icons";
 import { Skeleton } from "@/components/ui/Skeleton";
-import { formatDateRange, formatMoney, personalizationSummary } from "@/lib/format";
+import { formatDateRange, formatMoney } from "@/lib/format";
 import { getLocalOrder } from "@/lib/order-store";
 import { useHydrated } from "@/lib/use-hydrated";
 import { buildTimeline } from "@/lib/order-timeline";
@@ -21,13 +22,7 @@ import { TrackingResult } from "./TrackingResult";
 
 type Remote = { kind: "loading" } | { kind: "public"; view: PublicOrderView } | { kind: "unknown" };
 
-interface OrderSuccessProps {
-  readonly orderId: string;
-  readonly cars: readonly CarEntry[];
-  readonly templates: readonly DesignTemplate[];
-}
-
-export function OrderSuccess({ orderId, cars, templates }: OrderSuccessProps) {
+export function OrderSuccess({ orderId }: { readonly orderId: string }) {
   const [remote, setRemote] = useState<Remote>({ kind: "loading" });
   const [copied, setCopied] = useState(false);
   const hydrated = useHydrated();
@@ -62,7 +57,7 @@ export function OrderSuccess({ orderId, cars, templates }: OrderSuccessProps) {
         title="Unknown order."
         message="We couldn't find that order on this device. Orders from this prototype are stored in your browser, so open the confirmation on the same device you used to check out, or try tracking by number."
         action={{ label: "Track an order", href: "/track" }}
-        secondary={{ label: "Create a poster", href: "/create" }}
+        secondary={{ label: "Choose your car", href: "/cars" }}
       />
     );
   }
@@ -94,52 +89,47 @@ export function OrderSuccess({ orderId, cars, templates }: OrderSuccessProps) {
   const actions = (
     <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
       <Button href={`/track?order=${encodeURIComponent(orderId)}`} size="lg">Track order <IconArrow size={18} /></Button>
-      <Button href="/create" variant="secondary" size="lg">Create another poster</Button>
+      <Button href="/cars" variant="secondary" size="lg">Choose another car</Button>
     </div>
   );
 
   if (state.kind === "public") {
-    return <div>{header}<div className="mt-10"><TrackingResult order={state.view} animate /></div>{actions}</div>;
+    return <div>{header}<div className="mt-10"><TrackingResult order={state.view} /></div>{actions}</div>;
   }
 
   const { order } = state;
-  const carBySlug = new Map(cars.map((c) => [c.generation.slug, c]));
-  const tplById = new Map(templates.map((t) => [t.id as string, t]));
   const timeline = buildTimeline(order.status, order.createdAt);
   const firstName = order.customer.name.split(" ")[0] ?? "";
 
   return (
     <div>
       {header}
+      <HungWall items={order.items.map((i) => ({ id: i.id, name: i.vehicleName, colour: i.colour, slug: i.carSlug, car: i.brief }))} />
       <p className="mx-auto mt-5 max-w-lg text-center text-muted">Thank you{firstName ? `, ${firstName}` : ""}. A confirmation would be sent to <strong className="text-fg">{order.customer.email}</strong>. Email delivery isn&apos;t connected in this prototype.</p>
 
       <section aria-labelledby="progress-title" className="card mt-10 p-5 sm:p-7">
         <h2 id="progress-title" className="text-[1.375rem] font-semibold leading-tight tracking-[-0.02em]">Order progress</h2>
-        <div className="mt-6"><OrderTimeline entries={timeline} animate /></div>
+        <div className="mt-6"><OrderTimeline entries={timeline} /></div>
       </section>
 
       <div className="mt-6 grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1.4fr)_1fr]">
         <section aria-labelledby="items-title" className="card p-5 sm:p-7">
           <h2 id="items-title" className="text-[1.375rem] font-semibold leading-tight tracking-[-0.02em]">Your order</h2>
           <ul className="mt-5 divide-y divide-line">
-            {order.items.map((i) => {
-              const car = carBySlug.get(i.carSlug);
-              const tpl = tplById.get(i.templateId);
-              return (
+            {order.items.map((i) => (
                 <li key={i.id} className="flex gap-4 py-5 first:pt-0">
                   <div className="w-20 flex-none self-start overflow-hidden rounded-[3px] shadow-[var(--lg-edge),var(--lg-lift-1)] sm:w-24">
-                    {car && tpl ? <PosterPreview template={tpl} vehicle={car.generation.vehicle} customization={i.customization} vehicleName={car.generation.displayName} specs={car.generation.specs} sizeId={i.sizeId} /> : <div className="aspect-[5/7] bg-elevated" />}
+                    <LinePicture line={{ ...i, car: i.brief }} sizes="96px" />
                   </div>
                   <div className="min-w-0 flex-1">
                     <p className="spec">{i.productName}</p>
                     <h3 className="font-semibold leading-snug">{i.vehicleName}</h3>
-                    <p className="mt-1 text-sm text-muted">{tpl?.name ?? i.templateId} style · {i.sizeLabel} · ×{i.quantity}</p>
-                    <p className="truncate text-sm text-muted">{personalizationSummary(i.customization)}</p>
+                    <p className="mt-1 text-sm text-muted">{COLOUR_LABEL[i.colour]} · {i.sizeLabel} · ×{i.quantity}</p>
+                    {i.brief && <p className="truncate text-sm text-muted">{i.brief.year} · {i.brief.paint}</p>}
                   </div>
                   <Price value={i.lineTotal} precise className="flex-none text-base" />
                 </li>
-              );
-            })}
+            ))}
           </ul>
           <div className="mt-2 border-t border-line pt-5">
             <OrderSummary totals={{ subtotal: order.subtotal, discount: order.discount, shipping: order.shipping, total: order.total, offer: order.offer ? { ...order.offer, endsAt: "" } : null, freeShipping: null, shippingNote: "" }} />

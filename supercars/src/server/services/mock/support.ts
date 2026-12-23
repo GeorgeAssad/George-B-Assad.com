@@ -42,13 +42,9 @@ export const mockSupportAgent: SupportProvider = {
       return answer("Send me your order number (like SC-100234) and I'll check its status, or use the Track Order page.", ["Where is order SC-100234?"]);
     }
     if (/(price|cost|how much|expensive|cheap)/.test(text)) {
-      const products = await repos.products.listProducts();
-      const sizes = await repos.products.listSizes();
-      const lines = products.map((p) => {
-        const list = p.variants.map((v) => `${sizes.find((s) => s.id === v.sizeId)?.label ?? v.sizeId} ${formatPrice(v.price)}`).join(", ");
-        return `${p.name}: ${list}`;
-      });
-      return answer(`Demo prices — ${lines.join(" · ")}. The Luxury style adds a small surcharge. Shipping: ${formatPrice(shippingRules.flatRate)}; during a free-shipping offer it is free above the amount shown in the banner.`, ["What sizes are available?"]);
+      const [product, sizes] = await Promise.all([repos.products.getReadyProduct(), repos.products.listSizes()]);
+      const list = product.variants.map((v) => `${sizes.find((s) => s.id === v.sizeId)?.label ?? v.sizeId} ${formatPrice(v.price)}`).join(", ");
+      return answer(`Demo prices: ${list}. The same for a car in our list and for your own car. Shipping: ${formatPrice(shippingRules.flatRate)}; during a free-shipping offer it is free above the amount shown in the banner.`, ["What sizes are available?"]);
     }
     if (/(size|dimension|big|large|cm)/.test(text)) {
       const sizes = await repos.products.listSizes();
@@ -58,17 +54,16 @@ export const mockSupportAgent: SupportProvider = {
       return answer(`Demo estimate: ${shippingRules.minBusinessDays}–${shippingRules.maxBusinessDays} business days including production. Shipping is ${formatPrice(shippingRules.flatRate)}, or free during a free-shipping offer.`, ["Where is order SC-100234?"]);
     }
     if (/(return|refund|cancel)/.test(text)) {
-      return answer("Our returns policy for personalised items is still being finalised. See the Returns page for the placeholder text — nothing here is a binding policy yet.", ["Talk to a human"]);
+      return answer("Our returns policy is still being finalised. See the Returns page for the placeholder text — nothing here is a binding policy yet.", ["Talk to a human"]);
     }
     if (/(pay|card|secure|checkout)/.test(text)) {
       return answer("This prototype never collects card details. The DEMO PAYMENT button simulates a successful payment so you can see the whole flow. No money moves.");
     }
-    if (/(style|template|design|look)/.test(text)) {
-      const templates = await repos.templates.list();
-      return answer(`Styles: ${templates.map((t) => `${t.name} (${t.tagline.toLowerCase().replace(/\.$/, "")})`).join("; ")}.`, ["How much does a poster cost?"]);
+    if (/(colou?r|black|white|background|style|design|look)/.test(text)) {
+      return answer("Every poster comes with a black or a white background. The car, the name and the figures stay the same.", ["What sizes are available?"]);
     }
-    if (/(personal|name|text|custom|engrav)/.test(text)) {
-      return answer("You can add your name (up to 24 characters), plus optional text, year and location. Everything is checked before we print.");
+    if (/(my car|own car|other car|not in the list|different car|request|custom|personal)/.test(text)) {
+      return answer("Yes. Open Your own car, type the brand, the full model name, the year and the colour, and we make the same poster for it. We check the car and its figures before we print.", ["How much does a poster cost?"]);
     }
     return answer("I can help with prices, sizes, delivery and order status. What would you like to know?", MENU);
   },
@@ -79,10 +74,9 @@ export const mockSupportAgent: SupportProvider = {
   },
 
   async getProductInfo(query) {
-    const products = await getRepositories().products.listProducts();
-    const q = query.toLowerCase();
-    const product = products.find((p) => p.name.toLowerCase().includes(q) || q.includes(p.kind));
-    return product ? { title: product.name, summary: product.description } : null;
+    const { products } = getRepositories();
+    const product = /own|custom|my car/i.test(query) ? await products.getOwnCarProduct() : await products.getReadyProduct();
+    return { title: product.name, summary: product.description };
   },
 
   async getTracking(orderId) {

@@ -11,6 +11,7 @@ import { getLocalOrder } from "@/lib/order-store";
 import { useHydrated } from "@/lib/use-hydrated";
 import { toPublicOrderView } from "@/lib/public-order";
 import { orderIdSchema } from "@/lib/validation";
+import { TrackHero } from "./TrackHero";
 import { TrackingResult } from "./TrackingResult";
 
 type State =
@@ -22,9 +23,12 @@ type State =
 
 const SAMPLES = ["SC-100234", "SC-100235", "SC-100236"] as const;
 
+/** The same opening with an empty field, before the page is ready. */
+export const TrackWaiting = () => <TrackHero fill><div aria-busy="true"><Skeleton className="h-[8.75rem] rounded-[1.75rem] sm:h-[7.75rem]" /></div></TrackHero>;
+
 export function TrackLookup() {
   const hydrated = useHydrated();
-  return hydrated ? <TrackLookupInner /> : <div aria-busy="true"><Skeleton className="h-24 max-w-2xl" /></div>;
+  return hydrated ? <TrackLookupInner /> : <TrackWaiting />;
 }
 
 function TrackLookupInner() {
@@ -89,48 +93,48 @@ function TrackLookupInner() {
   };
 
   return (
-    <div>
-      <form onSubmit={onSubmit} noValidate className="max-w-2xl" aria-label="Track an order">
-        <label htmlFor="track-order" className="text-sm font-semibold">Order number</label>
-        <div className="mt-2 flex flex-col gap-3 sm:flex-row">
-          <div className="relative flex-1">
-            <IconSearch className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-muted" size={20} />
-            <input
-              id="track-order"
-              type="text"
-              inputMode="text"
-              autoComplete="off"
-              autoCapitalize="characters"
-              spellCheck={false}
-              maxLength={20}
-              value={value}
-              onChange={(e) => { setValue(e.target.value); if (fieldError) setFieldError(null); }}
-              placeholder="SC-100234"
-              aria-invalid={fieldError ? true : undefined}
-              aria-describedby={fieldError ? "track-err" : "track-hint"}
-              className="field h-[3.125rem] rounded-full pl-12"
-            />
+    <>
+      <TrackHero fill={state.kind === "idle"}>
+        <form onSubmit={onSubmit} noValidate aria-label="Track an order" className="text-left">
+          <label htmlFor="track-order" className="sr-only">Order number</label>
+          <div className="flex flex-col gap-2 rounded-[1.75rem] bg-fill p-2 sm:flex-row sm:rounded-full">
+            <div className="relative flex-1">
+              <IconSearch className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-muted" size={20} />
+              <input
+                id="track-order"
+                type="text"
+                inputMode="text"
+                autoComplete="off"
+                autoCapitalize="characters"
+                spellCheck={false}
+                maxLength={20}
+                value={value}
+                onChange={(e) => { setValue(e.target.value); if (fieldError) setFieldError(null); }}
+                placeholder="SC-100234"
+                aria-invalid={fieldError ? true : undefined}
+                aria-describedby={fieldError ? "track-err" : "track-hint"}
+                className="field h-[3.125rem] !rounded-full !pl-12 text-[1.0625rem] font-semibold tracking-[0.02em]"
+              />
+            </div>
+            <Button type="submit" size="lg" disabled={state.kind === "loading"}>{state.kind === "loading" ? "Looking up…" : "Track order"}</Button>
           </div>
-          <Button type="submit" size="lg" disabled={state.kind === "loading"}>{state.kind === "loading" ? "Looking up…" : "Track order"}</Button>
-        </div>
-        {fieldError ? <p id="track-err" role="alert" className="mt-2 text-sm font-medium text-red-text">{fieldError}</p> : <p id="track-hint" className="mt-2 text-[0.8125rem] text-subtle">You&apos;ll find it in your confirmation. No account needed.</p>}
-      </form>
+          <div className="mt-3 min-h-5 text-center">
+            {fieldError ? <p id="track-err" role="alert" className="text-sm font-medium text-red-text">{fieldError}</p> : <p id="track-hint" className="text-[0.8125rem] text-muted">It is in your confirmation. No account needed.</p>}
+          </div>
+        </form>
+        <p className="mt-4 flex flex-wrap items-center justify-center gap-2 text-sm text-muted">
+          <span className="max-sm:w-full">Try a demo order:</span>
+          {SAMPLES.map((s) => (
+            <button key={s} type="button" onClick={() => { setValue(s); search(s); }} className="tap inline-flex min-h-9 items-center rounded-full bg-fill px-3 text-[0.8125rem] font-semibold text-fg hover:bg-[var(--lg-fill-strong)]">{s}</button>
+          ))}
+        </p>
+      </TrackHero>
 
-      <p className="mt-5 text-sm text-muted">
-        Try a demo order:{" "}
-        {SAMPLES.map((s, i) => (
-          <span key={s}>
-            <button type="button" onClick={() => { setValue(s); search(s); }} className="tap inline-flex min-h-9 items-center rounded-full bg-fill px-3 text-[0.8125rem] font-semibold text-fg hover:bg-[var(--lg-fill-strong)]">{s}</button>
-            {i < SAMPLES.length - 1 && " "}
-          </span>
-        ))}
-      </p>
-
-      <div className="mt-10" aria-live="polite">
+      <div className={`container-x relative z-[1] max-w-[68rem] ${state.kind === "idle" ? "" : "pt-8 sm:pt-10"}`} aria-live="polite">
         {state.kind === "loading" && <div aria-busy="true" role="status"><span className="sr-only">Looking up your order</span><Skeleton className="h-96" /></div>}
-        {state.kind === "found" && <TrackingResult order={state.order} />}
+        {state.kind === "found" && <div className="slide-in"><TrackingResult order={state.order} /></div>}
         {state.kind === "notfound" && (
-          <EmptyState icon={<IconPackage size={24} />} title="No order found." message={`We couldn't find an order numbered ${state.id}. Check the number in your confirmation, or try one of the demo orders above.`} secondary={{ label: "Create a poster", href: "/create" }} />
+          <EmptyState icon={<IconPackage size={24} />} title="No order found." message={`We couldn't find an order numbered ${state.id}. Check the number in your confirmation, or try one of the demo orders above.`} secondary={{ label: "Choose your car", href: "/cars" }} />
         )}
         {state.kind === "error" && (
           <div role="alert" className="card p-6 shadow-[inset_0_0_0_1.5px_var(--lg-negative)]">
@@ -140,6 +144,6 @@ function TrackLookupInner() {
           </div>
         )}
       </div>
-    </div>
+    </>
   );
 }

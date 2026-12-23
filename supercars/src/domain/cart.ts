@@ -1,28 +1,34 @@
 import type { Money } from "./money";
-import type { CarSpecs, DesignTemplate, ProductKind, SizeId, TemplateId, VehicleAsset } from "./catalog";
+import type { CarBrief, PosterColour } from "./poster";
+import type { SizeId } from "./catalog";
 
-/* CART DOMAIN — the browser's view. It holds REFERENCES ONLY (ids + the
- * customer's personalization). Prices are never stored or trusted client-side;
- * the server resolves them from the catalog. */
+/* CART DOMAIN — the browser's view. It holds REFERENCES ONLY (ids, the chosen colour and size, and the
+ * customer's own words about their car). Prices are never stored or trusted client-side; the server
+ * resolves them from the catalog. */
 
-/** What the customer types onto the poster. All optional except `name`. */
-export interface Customization {
-  readonly name: string;
-  readonly text?: string;
-  readonly year?: string;
-  readonly location?: string;
-}
-
-export interface CartItem {
+interface CartItemBase {
   /** Client-generated line id (opaque, only used for edit/remove). */
   readonly id: string;
   readonly productId: string;
   readonly sizeId: SizeId;
-  readonly carSlug: string;
-  readonly templateId: TemplateId;
-  readonly customization: Customization;
+  /** Background of the poster. */
+  readonly colour: PosterColour;
   readonly quantity: number;
 }
+
+/** A ready-made poster: the car and the background colour say everything. */
+export interface ReadyCartItem extends CartItemBase {
+  readonly carSlug: string;
+  readonly brief?: never;
+}
+
+/** A poster of a car that is not in the catalog, made from the customer's description. */
+export interface OwnCarCartItem extends CartItemBase {
+  readonly brief: CarBrief;
+  readonly carSlug?: never;
+}
+
+export type CartItem = ReadyCartItem | OwnCarCartItem;
 
 export interface Cart {
   readonly items: readonly CartItem[];
@@ -33,18 +39,11 @@ export interface Cart {
 export interface QuotedLine {
   readonly item: CartItem;
   readonly productName: string;
-  readonly productKind: ProductKind;
   readonly sku: string;
   readonly vehicleName: string;
-  readonly generationLabel: string;
-  readonly specs: Pick<CarSpecs, "years" | "powerKw" | "torqueNm" | "seats" | "drivetrain">;
-  readonly vehicle: VehicleAsset;
-  readonly template: DesignTemplate;
   readonly sizeLabel: string;
   readonly unitPrice: Money;
   readonly lineTotal: Money;
-  /** For a print: what the same poster costs framed (server-priced), so the cart can offer the upgrade. */
-  readonly upgrade?: { readonly productId: string; readonly unitPrice: Money; readonly difference: Money };
 }
 
 /** The discount offer applied to a quote (see lib/promotions). */

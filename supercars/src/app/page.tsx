@@ -1,18 +1,18 @@
 import type { Metadata } from "next";
-import { HomeHero } from "@/components/home/HomeHero";
-import { CarPicker, Steps } from "@/components/home/HomeSections";
-import { Benefits } from "@/components/sell/Benefits";
-import { StylesWall } from "@/components/sell/StylesWall";
+import { GalleryHero, type HeroPoster } from "@/components/home/GalleryHero";
+import { GalleryWalk } from "@/components/home/GalleryWalk";
+import { PosterShowcase } from "@/components/home/HomeSections";
+import { toSummary } from "@/components/posters/PosterCard";
+import { RoomSection } from "@/components/posters/RoomSize";
+import { OwnCarBand } from "@/components/sell/OwnCarBand";
 import { GiftSection } from "@/components/sell/GiftSection";
-import { ExampleReviews } from "@/components/sell/ExampleReviews";
 import { Faq } from "@/components/sell/Faq";
-import { IconGauge, IconPackage, IconShield } from "@/components/ui/icons";
+import { Reveal } from "@/components/ui/Reveal";
 import { getRepositories } from "@/server/repositories";
-import { HOME_HERO_SLUG } from "@/config/catalog";
 import { siteConfig } from "@/config/site";
 import { HOME_FAQ } from "@/content/faq";
 import { formatPrice } from "@/lib/format";
-import { resolveReviews, styleShowcase } from "@/lib/showcase";
+import { cheapestPrice } from "@/lib/showcase";
 
 export const metadata: Metadata = {
   title: { absolute: `${siteConfig.name} — Turn your car into art` },
@@ -20,42 +20,44 @@ export const metadata: Metadata = {
   alternates: { canonical: "/" },
 };
 
+/** The three posters on the opening wall, and the one the visitor walks up to. */
+const HERO = [
+  { slug: "lamborghini-aventador-svj", colour: "white" },
+  { slug: "ferrari-f40", colour: "black" },
+  { slug: "porsche-911-gt3-rs-992", colour: "white" },
+] as const;
+const WALK = "porsche-911-gt3-rs-992";
+const WALL = "ferrari-f40";
+const GIFT = "mclaren-720s";
+
 /**
- * Home sells in order: the product and the one way to start (first screen), why buy here,
- * pick your car, the five styles, the gift angle, how it works, what customers say (examples),
- * and the questions people ask before they buy.
+ * Home sells in order: a dark gallery (the posters on the wall, all of them in a row, then one seen up close),
+ * then in daylight: the real size on a wall, your own car, the gift idea and the questions.
  */
 export default async function HomePage() {
   const repos = getRepositories();
-  const [cars, templates, rules, products] = await Promise.all([
-    repos.cars.listEntries(),
-    repos.templates.list(),
+  const [rules, ready, posters, sizes] = await Promise.all([
     repos.products.getShippingRules(),
-    repos.products.listProducts(),
+    repos.products.getReadyProduct(),
+    repos.posters.list(),
+    repos.products.listSizes(),
   ]);
-  const hero = cars.find((e) => e.generation.slug === HOME_HERO_SLUG) ?? cars.find((e) => e.generation.photos[0]?.mode === "cutout") ?? cars[0];
-  if (!hero) throw new Error("Missing demo data: cars");
-  const cheapest = products.flatMap((p) => p.variants).reduce((a, b) => (a.price.amount <= b.price.amount ? a : b));
+  const from = cheapestPrice(ready.variants);
+  const bySlug = (slug: string) => posters.find((p) => p.slug === slug) ?? posters[0]!;
+  const [left, middle, right] = HERO.map((h): HeroPoster => ({ slug: bySlug(h.slug).slug, title: bySlug(h.slug).title, colour: h.colour })) as [HeroPoster, HeroPoster, HeroPoster];
   const deliveryDays = `${rules.minBusinessDays}–${rules.maxBusinessDays}`;
-  const giftCar = cars.find((e) => e.generation.slug === "porsche-911-992") ?? hero;
-  const giftStyle = templates.find((t) => t.id === "heritage") ?? templates[0]!;
 
   return (
     <>
-      <HomeHero hero={hero} templates={templates} priceFrom={formatPrice(cheapest.price)} deliveryDays={deliveryDays} />
-      <Benefits
-        items={[
-          { icon: <IconGauge size={22} />, title: "Your exact car", body: `${cars.length} cars, each in its own generation.` },
-          { icon: <span className="text-[1.0625rem] font-bold leading-none" aria-hidden="true">Aa</span>, title: "Your name on it", body: "Plus a line of text, a year and a place." },
-          { icon: <IconShield size={22} />, title: "Checked before print", body: "Every poster is prepared at exact size." },
-          { icon: <IconPackage size={22} />, title: "Tracked delivery", body: `${deliveryDays} business days, made to order.` },
-        ]}
-      />
-      <CarPicker cars={cars} />
-      <StylesWall items={styleShowcase(cars, templates)} />
-      <GiftSection entry={giftCar} template={giftStyle} deliveryDays={deliveryDays} />
-      <Steps />
-      <ExampleReviews items={resolveReviews(cars, templates, 3)} />
+      <div className="gallery-dark scope-dark under-header">
+        <div className="slats" aria-hidden="true" />
+        <GalleryHero posters={[left, middle, right]} count={posters.length} priceFrom={formatPrice(from)} deliveryDays={deliveryDays} />
+        <PosterShowcase posters={posters.map((p) => toSummary(p, from))} />
+        <GalleryWalk slug={WALK} title={bySlug(WALK).title} colour="black" />
+      </div>
+      <RoomSection slug={WALL} title={bySlug(WALL).title} sizes={sizes} />
+      <div className="container-x section-t"><Reveal><OwnCarBand /></Reveal></div>
+      <GiftSection slug={GIFT} title={bySlug(GIFT).title} />
       <Faq items={HOME_FAQ} />
     </>
   );

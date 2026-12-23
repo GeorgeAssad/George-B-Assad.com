@@ -7,7 +7,8 @@ import { newId } from "./ids";
  * untrusted input and re-validated on every load; corrupt data is discarded. */
 
 const STORAGE_KEY = "sc.cart.v1";
-const cartSchema = z.array(cartItemInputSchema).max(LIMITS.cartLines);
+/** Lines are checked one by one: a line from an older version of the shop is dropped, the rest of the cart stays. */
+const cartSchema = z.array(z.unknown()).max(LIMITS.cartLines);
 
 export interface CartState {
   readonly items: readonly CartItem[];
@@ -25,7 +26,11 @@ function readStorage(): CartItem[] {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (!raw) return [];
     const parsed = cartSchema.safeParse(JSON.parse(raw));
-    return parsed.success ? (parsed.data as CartItem[]) : [];
+    if (!parsed.success) return [];
+    return parsed.data.flatMap((line) => {
+      const item = cartItemInputSchema.safeParse(line);
+      return item.success ? [item.data as CartItem] : [];
+    });
   } catch {
     return [];
   }
@@ -67,14 +72,15 @@ export function subscribe(listener: () => void): () => void {
   return () => listeners.delete(listener);
 }
 
-const sameLine = (a: CartItem, b: Omit<CartItem, "id" | "quantity">): boolean =>
-  a.productId === b.productId && a.sizeId === b.sizeId && a.carSlug === b.carSlug && a.templateId === b.templateId &&
-  a.customization.name === b.customization.name && a.customization.text === b.customization.text &&
-  a.customization.year === b.customization.year && a.customization.location === b.customization.location;
+const sameLine = (a: CartItem, b: NewCartItem): boolean =>
+  a.productId === b.productId && a.sizeId === b.sizeId && a.colour === b.colour && a.carSlug === b.carSlug &&
+  a.brief?.brand === b.brief?.brand && a.brief?.model === b.brief?.model && a.brief?.year === b.brief?.year &&
+  a.brief?.paint === b.brief?.paint && a.brief?.notes === b.brief?.notes;
 
 const clampQty = (n: number): number => Math.min(LIMITS.quantity, Math.max(1, Math.floor(n)));
 
-export type NewCartItem = Omit<CartItem, "id">;
+/** A line before it has an id. (Distributes over the union, so each kind keeps its own fields.) */
+export type NewCartItem = CartItem extends infer T ? (T extends CartItem ? Omit<T, "id"> : never) : never;
 
 export const cartActions = {
   /** Adds a line (merging identical ones). Returns the line id. */
@@ -87,7 +93,7 @@ export const cartActions = {
       return existing.id;
     }
     if (current.length >= LIMITS.cartLines) return current[current.length - 1]!.id;
-    const item: CartItem = { ...input, id: newId("line"), quantity: clampQty(input.quantity) };
+    const item = { ...input, id: newId("line"), quantity: clampQty(input.quantity) } as CartItem;
     set([...current, item]);
     return item.id;
   },
@@ -97,9 +103,9 @@ export const cartActions = {
   remove(id: string): void {
     set(getSnapshot().items.filter((i) => i.id !== id));
   },
-  /** Replaces a line's configuration in place (used by "edit customization"). */
+  /** Replaces a line's configuration in place (used by "edit" on an own-car poster). */
   replace(id: string, input: NewCartItem): void {
-    set(getSnapshot().items.map((i) => (i.id === id ? { ...input, id, quantity: clampQty(input.quantity) } : i)));
+    set(getSnapshot().items.map((i) => (i.id === id ? ({ ...input, id, quantity: clampQty(input.quantity) } as CartItem) : i)));
   },
   clear(): void {
     set([]);

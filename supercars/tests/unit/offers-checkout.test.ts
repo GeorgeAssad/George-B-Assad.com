@@ -33,14 +33,14 @@ beforeAll(async () => {
   };
   request = (over = {}) =>
     checkoutRequestSchema.parse({
-      items: [{ id: "l1", productId: "custom-car-poster", sizeId: "50x70", carSlug: "bmw-m3-g80", templateId: "racing", customization: { name: "GEORGE" }, quantity: 1 }],
+      items: [{ id: "l1", productId: "ready-car-poster", sizeId: "50x70", carSlug: "bmw-m3-g80", colour: "black", quantity: 1 }],
       customer: { name: "George Assad", email: "g@example.com" },
       shipping: { line1: "1 Demo Street", city: "Berlin", postalCode: "10115", country: "DE" },
       ...over,
     });
 });
 
-const item = (over: Record<string, unknown> = {}) => ({ id: "l1", productId: "custom-car-poster", sizeId: "50x70" as const, carSlug: "bmw-m3-g80", templateId: "racing" as const, customization: { name: "GEORGE" }, quantity: 1, ...over });
+const item = (over: { quantity?: number } = {}) => ({ id: "l1", productId: "ready-car-poster", sizeId: "50x70", carSlug: "bmw-m3-g80", colour: "black", quantity: 1, ...over }) as const;
 
 describe("server pricing with offers", () => {
   it("takes the discount off the goods and keeps the flat rate below the free-shipping amount", async () => {

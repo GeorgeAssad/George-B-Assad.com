@@ -6,8 +6,8 @@ import { ORDER_STAGES, type OrderStage, type OrderStatus, type TimelineEntry } f
 
 const COPY: Record<OrderStage, { label: string; active: string; done: string; pending: string }> = {
   confirmed: { label: "Order confirmed", active: "Payment received. Getting your artwork queued.", done: "Payment received (demo).", pending: "Awaiting payment." },
-  design: { label: "Design", active: "Your artwork is being composed and checked.", done: "Artwork approved for print.", pending: "We'll compose your artwork next." },
-  print: { label: "Print", active: "Printing and quality inspection.", done: "Printed and inspected.", pending: "Printed on premium paper." },
+  design: { label: "Design", active: "Your artwork is being checked.", done: "Artwork approved for print.", pending: "We'll check your artwork next." },
+  print: { label: "Print", active: "Printing and quality inspection.", done: "Printed and inspected.", pending: "Then your poster is printed." },
   shipped: { label: "Shipped", active: "On its way to you.", done: "Handed to the carrier.", pending: "Ships with tracking." },
   delivered: { label: "Delivered", active: "Arriving today.", done: "Delivered.", pending: "Delivered to your door." },
 };

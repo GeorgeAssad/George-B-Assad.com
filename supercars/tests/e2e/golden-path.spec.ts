@@ -1,19 +1,17 @@
 import { expect, type Page } from "@playwright/test";
-import { expectFixedBarsInViewport, expectNoHorizontalScroll, shot, test } from "./helpers";
+import { describeCar, expectFixedBarsInViewport, expectNoHorizontalScroll, fillAddress, shot, test } from "./helpers";
 
-async function addPosterToCart(page: Page, name = "GEORGE") {
-  await page.goto("/create?car=bmw-m3-g80&style=racing&size=50x70");
-  await expect(page.getByRole("heading", { name: "Make it yours." })).toBeVisible();
-  await page.getByLabel(/^Name/).fill(name);
-  await page.getByRole("button", { name: "Continue" }).click();
-  await expect(page.getByText("Preview ready")).toBeVisible({ timeout: 15_000 });
-  await page.getByRole("button", { name: "Add to cart" }).click();
+async function addOwnCarToCart(page: Page) {
+  await page.goto("/your-car");
+  await describeCar(page);
+  await page.getByRole("radio", { name: /50 × 70 cm/ }).check();
+  await page.getByRole("button", { name: /^Add to cart/ }).click();
   await expect(page.getByRole("dialog", { name: "Shopping cart" })).toBeVisible();
 }
 
 test("golden path: cart → checkout → demo payment → confirmation → tracking", async ({ page }, info) => {
   const p = info.project.name;
-  await addPosterToCart(page);
+  await addOwnCarToCart(page);
 
   // Cart drawer → checkout
   await page.getByRole("dialog").getByRole("link", { name: "Checkout" }).click();
@@ -40,12 +38,7 @@ test("golden path: cart → checkout → demo payment → confirmation → track
   await shot(page, "co-2-errors", p);
 
   // Valid
-  await page.getByLabel(/^Full name/).fill("George Assad");
-  await page.getByLabel(/^Email/).fill("george@example.com");
-  await page.getByLabel(/^Address/).fill("1 Demo Street");
-  await page.getByLabel(/^City/).fill("Berlin");
-  await page.getByLabel(/^Postal code/).fill("10115");
-  await page.getByLabel(/^Country/).selectOption("DE");
+  await fillAddress(page);
   // A gift: the note travels with the order and the packing slip has no prices.
   await page.getByText("This order is a gift").click();
   await page.getByLabel(/^Gift note/).fill("Happy birthday, Dad!");
@@ -63,6 +56,8 @@ test("golden path: cart → checkout → demo payment → confirmation → track
   await expect(page.getByRole("list", { name: "Order progress" })).toContainText("Design");
   await expect(page.getByText("Gift order")).toBeVisible();
   await expect(page.getByText("“Happy birthday, Dad!”")).toBeVisible();
+  await expect(page.getByText("Audi RS 3 Sedan").first()).toBeVisible();
+  await expect(page.getByText("2024 · Kyalami Green")).toBeVisible();
   await shot(page, "co-3-success", p);
   await expectNoHorizontalScroll(page);
 
@@ -108,29 +103,23 @@ test("track: seeded demo orders, unknown orders and invalid input", async ({ pag
   await expect(page.getByRole("article", { name: "Order SC-100236" })).toContainText("Delivered");
 });
 
-test("cart: quantity, edit customization, remove, empty state", async ({ page }) => {
-  await addPosterToCart(page, "ALEX");
+test("cart: quantity, edit the described car, remove, empty state", async ({ page }) => {
+  await addOwnCarToCart(page);
   const cart = page.getByRole("dialog", { name: "Shopping cart" });
   await expect(cart.getByText("€79.00").first()).toBeVisible();
-
   await cart.getByRole("button", { name: /Increase quantity/ }).click();
   await expect(cart.getByText("€158.00").first()).toBeVisible();
 
-  // Upgrade to framed: one tap, priced by the server (50 × 70 cm: €79 → €139).
-  await cart.getByRole("button", { name: /framed for €60 more/ }).click();
-  await expect(cart.getByText("Framed Car Poster")).toBeVisible();
-  await expect(cart.getByText("€278.00").first()).toBeVisible();
-  await expect(cart.getByRole("button", { name: /framed for/ })).toHaveCount(0);
-
-  await cart.getByRole("link", { name: /Edit customization/ }).click();
-  await expect(page.getByRole("heading", { name: "Make it yours." })).toBeVisible();
-  await expect(page.getByLabel(/^Name/)).toHaveValue("ALEX");
-  await page.getByLabel(/^Name/).fill("ALEXANDER");
-  await page.getByRole("button", { name: "Continue" }).click();
-  await expect(page.getByText("Preview ready")).toBeVisible({ timeout: 15_000 });
-  await page.getByRole("button", { name: "Update cart" }).click();
+  await cart.getByRole("link", { name: /Edit/ }).click();
+  await expect(page).toHaveURL(/\/your-car\?edit=/);
+  await expect(page.getByLabel(/^Full model name/)).toHaveValue("RS 3 Sedan");
+  await expect(page.getByRole("radio", { name: /50 × 70 cm/ })).toBeChecked();
+  await page.getByLabel(/^Colour of the car/).fill("Red");
+  await page.getByRole("button", { name: /^Save changes/ }).click();
   await expect(cart).toBeVisible();
-  await expect(cart.getByText(/ALEXANDER/).first()).toBeVisible();
+  await expect(cart.getByText("2024 · Red")).toBeVisible();
+  await expect(cart.getByRole("button", { name: /Remove .* from cart/ })).toHaveCount(1); // changed, not added again
+  await expect(cart.getByText("€158.00").first()).toBeVisible(); // still two of them
 
   await cart.getByRole("button", { name: /Remove .* from cart/ }).click();
   await expect(cart.getByText("Nothing here yet")).toBeVisible();

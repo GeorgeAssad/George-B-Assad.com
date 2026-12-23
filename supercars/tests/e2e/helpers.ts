@@ -29,7 +29,7 @@ export async function expectFixedBarsInViewport(page: Page) {
 
 /**
  * Each test gets its own client identity so per-IP rate limits (which are real
- * and intentionally strict on AI generation) don't couple tests together.
+ * and intentionally strict on making pictures) don't couple tests together.
  * `CF-Connecting-IP` is what Cloudflare's edge sets in production; locally we set it ourselves.
  */
 export const test = base.extend({
@@ -51,3 +51,24 @@ export const test = base.extend({
     if (problems.length) throw new Error(`Browser reported problems:\n${problems.join("\n")}`);
   },
 });
+
+export const OWN_CAR = { brand: "Audi", model: "RS 3 Sedan", year: "2024", paint: "Kyalami Green" };
+
+/** Describes a car on "Your own car" (the page must be ready first: it fills itself from the address). */
+export async function describeCar(page: Page, car: Partial<typeof OWN_CAR> = OWN_CAR) {
+  await page.waitForLoadState("networkidle");
+  const form = page.getByRole("form", { name: "Your car" });
+  if (car.brand) await form.getByLabel(/^Brand/).fill(car.brand);
+  if (car.model) await form.getByLabel(/^Full model name/).fill(car.model);
+  if (car.year) await form.getByLabel(/^Year/).fill(car.year);
+  if (car.paint) await form.getByLabel(/^Colour of the car/).fill(car.paint);
+}
+
+export async function fillAddress(page: Page) {
+  await page.getByLabel(/^Full name/).fill("George Assad");
+  await page.getByLabel(/^Email/).fill("george@example.com");
+  await page.getByLabel(/^Address/).fill("1 Demo Street");
+  await page.getByLabel(/^City/).fill("Berlin");
+  await page.getByLabel(/^Postal code/).fill("10115");
+  await page.getByLabel(/^Country/).selectOption("DE");
+}

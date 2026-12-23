@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { OrderSuccess } from "@/components/orders/OrderSuccess";
 import { EmptyState } from "@/components/ui/EmptyState";
-import { getRepositories } from "@/server/repositories";
 import { orderIdSchema } from "@/lib/validation";
 
 export const metadata: Metadata = { title: "Order confirmed", robots: { index: false, follow: false } };
@@ -18,11 +17,9 @@ export default async function OrderSuccessPage({ params }: { params: Promise<{ o
     );
   }
 
-  const repos = getRepositories();
-  const [cars, templates] = await Promise.all([repos.cars.listEntries(), repos.templates.list()]);
   return (
     <div className="container-x pb-12 pt-[clamp(2.25rem,6vw,4.5rem)]">
-      <OrderSuccess orderId={parsed.data} cars={cars} templates={templates} />
+      <OrderSuccess orderId={parsed.data} />
     </div>
   );
 }

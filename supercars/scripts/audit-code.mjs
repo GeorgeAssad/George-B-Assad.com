@@ -22,12 +22,12 @@ const RULES = [
   ["window.open", /window\.open\s*\(/, []],
   ["location assignment", /(?<![\w])(?:window\.)?location(?:\.href)?\s*=(?!=)/, []],
   ["NEXT_PUBLIC_ outside config/site.ts", /NEXT_PUBLIC_/, ["config/site.ts"]],
-  ["process.env outside config/logging", /process\.env\b/, ["config/env.ts", "config/site.ts", "server/security/logger.ts", "lib/analytics/mock-provider.ts", "app/og-preview/[...key]/page.tsx"]],
+  ["process.env outside config/logging", /process\.env\b/, ["config/env.ts", "config/site.ts", "server/security/logger.ts", "lib/analytics/mock-provider.ts"]],
 ];
 
 const problems = [];
 for (const file of walk(SRC)) {
-  const rel = relative(SRC, file);
+  const rel = relative(SRC, file).replaceAll("\\", "/"); // Windows paths
   const text = readFileSync(file, "utf8");
   for (const [label, re, allowed] of RULES) {
     if (re.test(text) && !allowed.some((a) => rel.endsWith(a))) problems.push(`${rel}: ${label}`);

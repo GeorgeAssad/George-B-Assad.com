@@ -5,7 +5,6 @@ import { Dialog } from "@/components/ui/Dialog";
 import { IconClose } from "@/components/ui/icons";
 import { OrderSummary } from "@/components/orders/OrderSummary";
 import { FreeShippingProgress } from "@/components/offers/FreeShippingProgress";
-import type { QuotedLine } from "@/domain/cart";
 import { IconLock } from "@/components/ui/icons";
 import { useCart } from "@/lib/use-cart";
 import { useCartQuote } from "@/lib/use-cart-quote";
@@ -13,12 +12,7 @@ import { closeCartDrawer, useCartDrawerOpen } from "@/lib/ui-store";
 import { CartLines } from "./CartLines";
 
 function DrawerBody() {
-  const { items, setQuantity, remove, replace } = useCart();
-  const upgrade = (line: QuotedLine) => {
-    if (!line.upgrade) return;
-    const { id, ...rest } = line.item;
-    replace(id, { ...rest, productId: line.upgrade.productId });
-  };
+  const { items, setQuantity, remove } = useCart();
   const q = useCartQuote(items);
   const hasItems = items.length > 0;
 
@@ -33,12 +27,12 @@ function DrawerBody() {
 
       <div className="min-h-0 flex-1 overflow-y-auto px-5 py-2">
         {hasItems ? (
-          <CartLines items={items} status={q.status} quote={q.quote} compact onQuantity={setQuantity} onRemove={remove} onRetry={q.retry} onNavigate={closeCartDrawer} onUpgrade={upgrade} />
+          <CartLines items={items} status={q.status} quote={q.quote} compact onQuantity={setQuantity} onRemove={remove} onRetry={q.retry} onNavigate={closeCartDrawer} />
         ) : (
           <div className="flex h-full flex-col items-center justify-center py-16 text-center">
             <p className="h-display text-[1.75rem]">Nothing here yet</p>
-            <p className="mt-3 max-w-xs text-muted">Pick your car, choose a style and add your name. Your poster will wait here.</p>
-            <Button href="/create" className="mt-6" onClick={closeCartDrawer}>Create your poster</Button>
+            <p className="mt-3 max-w-xs text-muted">Pick your car, black or white, and a size. Your poster will wait here.</p>
+            <Button href="/cars" className="mt-6" onClick={closeCartDrawer}>Choose your car</Button>
           </div>
         )}
       </div>
@@ -46,10 +40,10 @@ function DrawerBody() {
       {hasItems && (
         <div className="safe-bottom border-t border-line px-5 pt-4">
           {q.quote && <FreeShippingProgress totals={q.quote.totals} className="mb-4" />}
-          {q.quote ? <OrderSummary totals={q.quote.totals} shippingPending /> : <p className="pb-2 text-sm text-muted">Calculating…</p>}
+          {q.quote ? <OrderSummary totals={q.quote.totals} /> : <p className="pb-2 text-sm text-muted">Calculating…</p>}
           <div className="mt-4 grid gap-2">
             <Button href="/checkout" size="lg" onClick={closeCartDrawer} aria-label="Checkout">Checkout</Button>
-            <p className="flex items-center justify-center gap-1.5 pb-1 text-[0.8125rem] text-subtle"><IconLock size={13} /> Secure demo checkout · you can still edit everything</p>
+            <p className="flex items-center justify-center gap-1.5 pb-1 text-[0.8125rem] text-subtle"><IconLock size={13} /> No account needed · demo checkout, no payment</p>
           </div>
         </div>
       )}

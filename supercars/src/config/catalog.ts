@@ -1,5 +1,5 @@
-/** Product preselected in the configurator. Must exist in the product data. */
-export const DEFAULT_PRODUCT_ID = "custom-car-poster";
+/** The product every ready-made poster is sold as. */
+export const READY_PRODUCT_ID = "ready-car-poster";
 
-/** The car shown large on the home page. Falls back to the first car with a studio image. */
-export const HOME_HERO_SLUG = "nissan-gt-r-r35";
+/** The product for a car that is not in the catalog (made from the customer's description). */
+export const OWN_CAR_PRODUCT_ID = "own-car-poster";

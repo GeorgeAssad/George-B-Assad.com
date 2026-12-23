@@ -10,12 +10,13 @@ describe("mock support agent", () => {
     const a = await ask("How much does a poster cost?");
     expect(a.demo).toBe(true);
     expect(a.text).toContain("€79");
+    expect(a.text).toContain("€29");
     expect(a.text).toContain("€39");
   });
-  it("answers sizes, delivery and personalisation", async () => {
+  it("answers sizes, delivery and a car that is not in the list", async () => {
     expect((await ask("what sizes do you have")).text).toContain("50 × 70 cm");
     expect((await ask("how long is delivery?")).text).toMatch(/business days/);
-    expect((await ask("can I add my name?")).text).toMatch(/24 characters/);
+    expect((await ask("my car is not in the list")).text).toMatch(/your own car/i);
   });
   it("looks up order status by number", async () => {
     const a = await ask("Where is order sc-100234?");

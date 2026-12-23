@@ -27,14 +27,18 @@ const MIN = 60_000;
 const HOUR = 60 * MIN;
 const DAY = 24 * HOUR;
 
-/** Central policy table. AI generation is deliberately the tightest: it is the expensive endpoint. */
+/** Central policy table. Making a picture is deliberately the tightest: it is the expensive endpoint. */
 export const rateLimitPolicies = {
   quote: { name: "quote", windows: [{ limit: 60, windowMs: MIN }] },
   checkout: { name: "checkout", windows: [{ limit: 6, windowMs: 10 * MIN }, { limit: 30, windowMs: DAY }] },
   lookup: { name: "lookup", windows: [{ limit: 15, windowMs: 5 * MIN }] },
   support: { name: "support", windows: [{ limit: 20, windowMs: 5 * MIN }, { limit: 200, windowMs: DAY }] },
-  designGenerate: { name: "design-generate", windows: [{ limit: 8, windowMs: MIN }, { limit: 60, windowMs: HOUR }, { limit: 200, windowMs: DAY }] },
-  designProcess: { name: "design-process", windows: [{ limit: 10, windowMs: MIN }, { limit: 60, windowMs: HOUR }] },
+  /** One visitor: enough to try two or three cars. */
+  previewStart: { name: "preview-start", windows: [{ limit: 2, windowMs: MIN }, { limit: 4, windowMs: DAY }] },
+  /** Everybody together (key "all"): a ceiling on what previews can cost in a day. */
+  previewBudget: { name: "preview-budget", windows: [{ limit: 60, windowMs: DAY }] },
+  /** The page asks every few seconds while a picture is being made. */
+  previewStatus: { name: "preview-status", windows: [{ limit: 60, windowMs: MIN }] },
 } as const satisfies Record<string, RateLimitPolicy>;
 
 const MAX_KEYS = 5000;

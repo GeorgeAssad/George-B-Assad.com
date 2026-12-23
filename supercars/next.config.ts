@@ -11,8 +11,10 @@ const nextConfig: NextConfig = {
   /** Old links (ads, bookmarks, search results) still land somewhere useful. */
   async redirects() {
     return [
-      { source: "/products/:slug/customize", destination: "/create?product=:slug", permanent: true },
-      { source: "/products/:slug", destination: "/shop", permanent: true },
+      { source: "/products/:path*", destination: "/cars", permanent: true },
+      { source: "/shop", destination: "/cars", permanent: true },
+      { source: "/create", destination: "/your-car", permanent: true },
+      { source: "/credits", destination: "/legal", permanent: true },
       { source: "/returns", destination: "/shipping", permanent: true },
       { source: "/cart", destination: "/checkout", permanent: true },
     ];

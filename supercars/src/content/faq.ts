@@ -1,4 +1,4 @@
-/* Answers written once and shown on Home, car pages, the Shop and How it works.
+/* Answers written once and shown on Home, poster pages, Your own car and How it works.
  * Keep them short and true for the prototype. */
 
 export interface FaqItem {
@@ -6,20 +6,19 @@ export interface FaqItem {
   readonly a: string;
 }
 
-export const FAQ = {
-  howLong: { q: "How long does delivery take?", a: "Every poster is made to order: we prepare the artwork, check it, print it and ship it with tracking. Plan on 7–10 business days in total (placeholder estimate for the prototype)." },
-  preview: { q: "Will I see my poster before I pay?", a: "Yes. The designer shows the poster with your car, style, size and name live as you type, and the review step composes the final preview before anything goes in the cart." },
-  sizes: { q: "Which size should I choose?", a: "40 × 60 cm is our recommendation for most walls: it reads well from across a room. 30 × 40 cm suits a desk or a hallway, 50 × 70 cm a living room or an office wall. The Shop shows all three to scale." },
-  framed: { q: "Print or framed?", a: "The print arrives rolled and safely packed, ready for your own frame. The framed poster comes in a slim black frame with glazing and hanging hardware, ready to hang." },
+const FAQ = {
+  material: { q: "What is the poster made of?", a: "A 7 mm MDF board with the artwork printed on it, with a black or a white background." },
+  sizes: { q: "Which size should I choose?", a: "40 × 60 cm is right for most walls: it reads well from across the room. 20 × 30 and 30 × 40 cm suit a desk, a shelf or a hallway. 50 × 70 cm is for a big wall." },
+  ownCar: { q: "My car is not in the list. Can I still get it?", a: "Yes. Open “Your own car”, type the brand, the full model name, the year and the colour, and we make the same poster for it, at the same price." },
+  figures: { q: "Who fills in the engine, power and speed?", a: "We do. We look up the real figures of your exact car and check them before we print." },
+  howLong: { q: "How long does delivery take?", a: "Every poster is made to order, checked, printed and shipped with tracking. Plan on 7–10 business days in total (placeholder estimate for the prototype)." },
   gift: { q: "Can I send it as a gift?", a: "Yes. Tick “This order is a gift” at checkout: we leave the prices off the packing slip and you can add a short note." },
   track: { q: "Can I track my order without an account?", a: "Yes. Enter your order number on the Track order page. No account is needed." },
   realStore: { q: "Is this a real store?", a: "Not yet. This is a prototype: checkout is a demonstration, no payment is taken and nothing is shipped." },
-  ai: { q: "Is the artwork AI-generated?", a: "In the prototype the artwork is composed from drawn silhouettes and templates. The production design engine will replace that step." },
-  quality: { q: "What will the print quality be?", a: "Print files are prepared at exact physical dimensions with bleed and a fixed resolution, not just a large image. Final paper and printer specifications will be published before launch." },
 } as const satisfies Record<string, FaqItem>;
 
-/** The five most useful questions before buying. */
-export const HOME_FAQ: readonly FaqItem[] = [FAQ.preview, FAQ.howLong, FAQ.sizes, FAQ.gift, FAQ.realStore];
-export const CAR_FAQ: readonly FaqItem[] = [FAQ.preview, FAQ.framed, FAQ.howLong, FAQ.gift];
-export const SHOP_FAQ: readonly FaqItem[] = [FAQ.sizes, FAQ.framed, FAQ.gift, FAQ.howLong];
-export const HOW_FAQ: readonly FaqItem[] = [FAQ.realStore, FAQ.ai, FAQ.quality, FAQ.track, FAQ.gift];
+export const HOME_FAQ: readonly FaqItem[] = [FAQ.sizes, FAQ.ownCar, FAQ.howLong, FAQ.gift, FAQ.realStore];
+/** For a ready-made poster's page. */
+export const POSTER_FAQ: readonly FaqItem[] = [FAQ.material, FAQ.sizes, FAQ.howLong, FAQ.gift];
+export const OWN_CAR_FAQ: readonly FaqItem[] = [FAQ.figures, FAQ.material, FAQ.howLong, FAQ.realStore];
+export const HOW_FAQ: readonly FaqItem[] = [FAQ.material, FAQ.ownCar, FAQ.track, FAQ.gift, FAQ.realStore];

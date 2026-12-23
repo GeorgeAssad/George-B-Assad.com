@@ -10,7 +10,7 @@ export default async function CheckoutPage() {
   const [destinations, rules] = await Promise.all([repos.products.listShippingDestinations(), repos.products.getShippingRules()]);
   return (
     <div className="container-x pb-16 pt-[clamp(2.25rem,6vw,4.5rem)]">
-      <SectionHeading as="h1" title="Checkout." lead="Demo checkout. No real payment is taken." />
+      <SectionHeading as="h1" title="Checkout." lead="No account needed. Demo checkout: no real payment is taken." />
       <div className="mt-8"><CheckoutForm destinations={destinations} delivery={{ minDays: rules.minBusinessDays, maxDays: rules.maxBusinessDays }} /></div>
     </div>
   );

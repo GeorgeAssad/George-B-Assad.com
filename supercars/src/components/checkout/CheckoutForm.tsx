@@ -5,7 +5,8 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import type { ShippingDestination } from "@/domain/customer";
 import type { Order } from "@/domain/order";
-import { PosterPreview } from "@/components/poster/PosterPreview";
+import { LinePicture } from "@/components/posters/LinePicture";
+import { COLOUR_LABEL } from "@/domain/poster";
 import { OrderSummary } from "@/components/orders/OrderSummary";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
@@ -16,13 +17,13 @@ import { FreeShippingProgress } from "@/components/offers/FreeShippingProgress";
 import { Price } from "@/components/ui/Price";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { track } from "@/lib/analytics";
-import { formatMoney, personalizationSummary } from "@/lib/format";
+import { formatMoney } from "@/lib/format";
 import { ORDER_ID_PATTERN } from "@/lib/ids";
 import { saveLocalOrder } from "@/lib/order-store";
 import { useCart } from "@/lib/use-cart";
 import { useCartQuote } from "@/lib/use-cart-quote";
 import { addressSchema, customerInputSchema, giftSchema, LIMITS } from "@/lib/validation";
-import { FormField } from "./FormField";
+import { FormField } from "@/components/ui/FormField";
 
 interface Values { name: string; email: string; phone: string; line1: string; line2: string; city: string; postalCode: string; country: string; giftNote: string }
 type Errors = Partial<Record<keyof Values, string>>;
@@ -60,6 +61,9 @@ export function CheckoutForm({ destinations, delivery }: { destinations: readonl
   const q = useCartQuote(items, hydrated);
   const [values, setValues] = useState<Values>(EMPTY);
   const [gift, setGift] = useState(false);
+  // Optional fields stay out of the way until asked for: a shorter form is finished more often.
+  const [showPhone, setShowPhone] = useState(false);
+  const [showLine2, setShowLine2] = useState(false);
   const [errors, setErrors] = useState<Errors>({});
   const [phase, setPhase] = useState<Phase>({ kind: "idle" });
   const [done, setDone] = useState(false);
@@ -84,7 +88,7 @@ export function CheckoutForm({ destinations, delivery }: { destinations: readonl
   if (!hydrated) return <div className="grid grid-cols-1 gap-10 lg:grid-cols-[1fr_26rem]" aria-busy="true"><div className="space-y-4"><Skeleton className="h-64" /><Skeleton className="h-64" /></div><Skeleton className="h-80" /></div>;
 
   if (items.length === 0 && !done) {
-    return <EmptyState icon={<IconCart size={24} />} title="Nothing to check out." message="Your cart is empty. Create a poster first, then come back to pay." action={{ label: "Create your poster", href: "/create" }} />;
+    return <EmptyState icon={<IconCart size={24} />} title="Nothing to check out." message="Your cart is empty. Pick a poster first, then come back to pay." action={{ label: "Choose your car", href: "/cars" }} />;
   }
 
   const submit = async (e: FormEvent) => {
@@ -152,7 +156,11 @@ export function CheckoutForm({ destinations, delivery }: { destinations: readonl
           <FormField id="co-name" label="Full name" required error={errors.name}>{(a) => <input {...a} name="name" type="text" autoComplete="name" value={values.name} onChange={set("name")} className="field" maxLength={80} />}</FormField>
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
             <FormField id="co-email" label="Email" required error={errors.email} hint="For your order confirmation.">{(a) => <input {...a} name="email" type="email" inputMode="email" autoComplete="email" value={values.email} onChange={set("email")} className="field" maxLength={254} />}</FormField>
-            <FormField id="co-phone" label="Phone (optional)" error={errors.phone} hint="Only used for delivery updates.">{(a) => <input {...a} name="phone" type="tel" inputMode="tel" autoComplete="tel" value={values.phone} onChange={set("phone")} className="field" maxLength={24} />}</FormField>
+            {showPhone ? (
+              <FormField id="co-phone" label="Phone (optional)" error={errors.phone} hint="Only used for delivery updates.">{(a) => <input {...a} name="phone" type="tel" inputMode="tel" autoComplete="tel" value={values.phone} onChange={set("phone")} className="field" maxLength={24} />}</FormField>
+            ) : (
+              <button type="button" onClick={() => setShowPhone(true)} className="btn btn-ghost btn-sm self-end justify-self-start">+ Add a phone for delivery updates</button>
+            )}
           </div>
         </fieldset>
         </div>
@@ -161,7 +169,11 @@ export function CheckoutForm({ destinations, delivery }: { destinations: readonl
         <fieldset disabled={processing} className="space-y-5">
           <legend className="mb-4 text-[1.375rem] font-semibold leading-tight tracking-[-0.02em]">Shipping</legend>
           <FormField id="co-line1" label="Address" required error={errors.line1}>{(a) => <input {...a} name="line1" type="text" autoComplete="address-line1" value={values.line1} onChange={set("line1")} className="field" maxLength={100} />}</FormField>
-          <FormField id="co-line2" label="Apartment, suite (optional)" error={errors.line2}>{(a) => <input {...a} name="line2" type="text" autoComplete="address-line2" value={values.line2} onChange={set("line2")} className="field" maxLength={100} />}</FormField>
+          {showLine2 ? (
+            <FormField id="co-line2" label="Apartment, suite (optional)" error={errors.line2}>{(a) => <input {...a} name="line2" type="text" autoComplete="address-line2" value={values.line2} onChange={set("line2")} className="field" maxLength={100} />}</FormField>
+          ) : (
+            <button type="button" onClick={() => setShowLine2(true)} className="btn btn-ghost btn-sm">+ Add apartment or suite</button>
+          )}
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
             <FormField id="co-city" label="City" required error={errors.city}>{(a) => <input {...a} name="city" type="text" autoComplete="address-level2" value={values.city} onChange={set("city")} className="field" maxLength={60} />}</FormField>
             <FormField id="co-postalCode" label="Postal code" required error={errors.postalCode}>{(a) => <input {...a} name="postalCode" type="text" autoComplete="postal-code" value={values.postalCode} onChange={set("postalCode")} className="field" maxLength={12} />}</FormField>
@@ -231,11 +243,11 @@ export function CheckoutForm({ destinations, delivery }: { destinations: readonl
         <ul className="mt-4 divide-y divide-line">
           {(q.quote?.lines ?? []).map((l) => (
             <li key={l.item.id} className="flex gap-3 py-4 first:pt-0">
-              <div className="w-14 flex-none self-start overflow-hidden rounded-[3px] shadow-[var(--lg-edge),var(--lg-lift-1)]"><PosterPreview template={l.template} vehicle={l.vehicle} customization={l.item.customization} vehicleName={l.vehicleName} specs={l.specs} sizeId={l.item.sizeId} /></div>
+              <div className="w-14 flex-none self-start overflow-hidden rounded-[3px] shadow-[var(--lg-edge),var(--lg-lift-1)]"><LinePicture line={{ ...l.item, car: l.item.brief }} sizes="56px" /></div>
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-semibold">{l.vehicleName}</p>
-                <p className="truncate text-[0.8125rem] text-muted">{l.template.name} · {l.sizeLabel} · ×{l.item.quantity}</p>
-                <p className="truncate text-[0.8125rem] text-subtle">{personalizationSummary(l.item.customization)}</p>
+                <p className="truncate text-[0.8125rem] text-muted">{COLOUR_LABEL[l.item.colour]} · {l.sizeLabel} · ×{l.item.quantity}</p>
+                {l.item.brief && <p className="truncate text-[0.8125rem] text-subtle">{l.item.brief.year} · {l.item.brief.paint}</p>}
               </div>
               <Price value={l.lineTotal} precise className="text-sm" />
             </li>

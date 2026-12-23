@@ -22,12 +22,14 @@ describe("InMemoryRateLimiter", () => {
     expect((await rl.check("b", policy, 10)).allowed).toBe(true);
     expect((await rl.check("a", policy, 1500)).allowed).toBe(true);
   });
-  it("enforces multi-window quotas (AI generation)", async () => {
+  it("keeps picture making tight: 2 a minute, 4 a day for one visitor", async () => {
     const rl = new InMemoryRateLimiter();
-    const p = rateLimitPolicies.designGenerate;
+    const p = rateLimitPolicies.previewStart;
     let allowed = 0;
     for (let i = 0; i < 12; i++) if ((await rl.check("x", p, i)).allowed) allowed++;
-    expect(allowed).toBe(8); // per-minute cap
+    expect(allowed).toBe(2); // per minute
+    for (let i = 1; i <= 12; i++) if ((await rl.check("x", p, i * 61_000)).allowed) allowed++;
+    expect(allowed).toBe(4); // per day
   });
   it("does not let blocked attempts extend the block", async () => {
     const rl = new InMemoryRateLimiter();

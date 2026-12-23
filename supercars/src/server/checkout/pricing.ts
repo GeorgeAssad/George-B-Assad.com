@@ -1,12 +1,13 @@
 import { shippingRules } from "@/data/shipping";
 import { addMoney, money, multiplyMoney, type Money } from "@/domain/money";
 import type { CartItem, CartQuote, CartTotals, QuotedLine } from "@/domain/cart";
+import { briefTitle } from "@/domain/poster";
 import { activeOffers, discountAmount, type ActiveOffers } from "@/lib/promotions";
 import { formatPrice } from "@/lib/format";
 import { getRepositories } from "@/server/repositories";
 import type { Repositories } from "@/server/repositories";
 
-/* AUTHORITATIVE PRICING. The browser says WHICH product/variant/template; this
+/* AUTHORITATIVE PRICING. The browser says WHICH product and size; this
  * module decides what it costs, from the catalog and the offer schedule
  * (src/config/promotions.ts). There is deliberately no input anywhere that
  * carries a client price, discount or shipping amount. `at` is the moment the
@@ -48,46 +49,31 @@ export function computeTotals(lines: readonly Pick<QuotedLine, "lineTotal">[], a
 export async function quoteCart(items: readonly CartItem[], repos: Repositories = getRepositories(), at: number = Date.now()): Promise<CartQuote> {
   const lines: QuotedLine[] = [];
   const rejected: { itemId: string; reason: string }[] = [];
-  const [sizes, products] = await Promise.all([repos.products.listSizes(), repos.products.listProducts()]);
-  const framed = products.find((p) => p.kind === "framed-poster");
+  const sizes = await repos.products.listSizes();
 
   for (const item of items) {
-    const [product, variant, entry, template] = await Promise.all([
+    const [product, variant, poster] = await Promise.all([
       repos.products.getProductById(item.productId),
       repos.products.getVariant(item.productId, item.sizeId),
-      repos.cars.getEntryBySlug(item.carSlug),
-      repos.templates.getById(item.templateId),
+      item.carSlug ? repos.posters.getBySlug(item.carSlug) : null,
     ]);
-    if (!product || !variant) {
+    if (!product || !variant || product.kind !== (item.brief ? "own-car-poster" : "ready-poster")) {
       rejected.push({ itemId: item.id, reason: "This product is no longer available." });
       continue;
     }
-    if (!entry) {
+    const vehicleName = item.brief ? briefTitle(item.brief) : poster?.title;
+    if (!vehicleName) {
       rejected.push({ itemId: item.id, reason: "This car is not available." });
       continue;
     }
-    if (!template) {
-      rejected.push({ itemId: item.id, reason: "This design style is not available." });
-      continue;
-    }
-    const unitPrice = addMoney(variant.price, template.surcharge);
-    // A print can be upgraded to the framed poster of the same size; the server says what that costs.
-    const framedVariant = product.kind === "poster" && framed ? framed.variants.find((v) => v.sizeId === item.sizeId) : undefined;
-    const upgradePrice = framedVariant ? addMoney(framedVariant.price, template.surcharge) : null;
     lines.push({
       item,
       productName: product.name,
-      productKind: product.kind,
       sku: variant.sku,
-      vehicleName: entry.generation.displayName,
-      generationLabel: `${entry.generation.specs.years}`,
-      specs: entry.generation.specs,
-      vehicle: entry.generation.vehicle,
-      template,
+      vehicleName,
       sizeLabel: sizes.find((s) => s.id === item.sizeId)?.label ?? item.sizeId,
-      unitPrice,
-      lineTotal: multiplyMoney(unitPrice, item.quantity),
-      ...(framed && upgradePrice ? { upgrade: { productId: framed.id, unitPrice: upgradePrice, difference: subtract(upgradePrice, unitPrice) } } : {}),
+      unitPrice: variant.price,
+      lineTotal: multiplyMoney(variant.price, item.quantity),
     });
   }
 

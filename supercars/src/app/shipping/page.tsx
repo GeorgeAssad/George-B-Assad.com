@@ -22,11 +22,11 @@ export default async function ShippingPage() {
         <p>{destinations.map((d) => d.name).join(", ")}.</p>
       </LegalSection>
       <LegalSection title="Returns and refunds">
-        <p>The final policy for personalized, made-to-order products will be published before launch. It will cover:</p>
+        <p>The final policy for made-to-order posters will be published before launch. It will cover:</p>
         <ul className="list-disc space-y-1 pl-5">
           <li>Damaged or defective items, and how to report them</li>
-          <li>Print or personalization errors</li>
-          <li>How personalized, made-to-order products are treated</li>
+          <li>Print errors</li>
+          <li>How posters of your own car are treated</li>
           <li>Timelines, refunds and who pays for return shipping</li>
         </ul>
         <p>Questions now? Use the support chat (demo assistant) or see <a href="/legal">Legal</a> for contact placeholders.</p>

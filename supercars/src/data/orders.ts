@@ -15,10 +15,8 @@ export const sampleOrders: readonly Order[] = [
     shippingAddress: address,
     items: [
       {
-        id: "oi_100234_1", productId: "custom-car-poster", sku: "SC-POS-5070",
-        productName: "Custom Car Poster", carSlug: "bmw-m3-g80", vehicleName: "BMW M3 G80",
-        templateId: "racing", sizeId: "50x70", sizeLabel: "50 × 70 cm",
-        customization: { name: "GEORGE", year: "2023", location: "Nürburgring" },
+        id: "oi_100234_1", productId: "ready-car-poster", sku: "SC-MDF-5070", productName: "Car poster",
+        carSlug: "ferrari-f40", vehicleName: "Ferrari F40", colour: "black", sizeId: "50x70", sizeLabel: "50 × 70 cm",
         quantity: 1, unitPrice: money(7900), lineTotal: money(7900),
       },
     ],
@@ -42,15 +40,13 @@ export const sampleOrders: readonly Order[] = [
     shippingAddress: { ...address, city: "Munich", postalCode: "80331" },
     items: [
       {
-        id: "oi_100235_1", productId: "framed-car-poster", sku: "SC-FRM-4060",
-        productName: "Framed Car Poster", carSlug: "porsche-911-992", vehicleName: "Porsche 911 Carrera 992",
-        templateId: "heritage", sizeId: "40x60", sizeLabel: "40 × 60 cm",
-        customization: { name: "ALEX", text: "First Drive", year: "2024" },
-        quantity: 1, unitPrice: money(10900), lineTotal: money(10900),
+        id: "oi_100235_1", productId: "ready-car-poster", sku: "SC-MDF-4060", productName: "Car poster",
+        carSlug: "porsche-911-gt3-rs-992", vehicleName: "Porsche 911 GT3 RS", colour: "white", sizeId: "40x60", sizeLabel: "40 × 60 cm",
+        quantity: 1, unitPrice: money(5900), lineTotal: money(5900),
       },
     ],
-    subtotal: money(10900), discount: money(0), shipping: money(0), total: money(10900),
-    payment: { id: "pay_demo_100235", provider: "mock", status: "paid", amount: money(10900), sessionId: "cs_demo_seed_2", demo: true },
+    subtotal: money(5900), discount: money(0), shipping: money(0), total: money(5900),
+    payment: { id: "pay_demo_100235", provider: "mock", status: "paid", amount: money(5900), sessionId: "cs_demo_seed_2", demo: true },
     createdAt: "2026-09-27T16:20:00.000Z",
     estimatedDelivery: { from: "2026-10-06", to: "2026-10-09" },
     mode: "demo",
@@ -62,10 +58,8 @@ export const sampleOrders: readonly Order[] = [
     shippingAddress: { ...address, city: "Vienna", postalCode: "1010", country: "AT" },
     items: [
       {
-        id: "oi_100236_1", productId: "custom-car-poster", sku: "SC-POS-3040",
-        productName: "Custom Car Poster", carSlug: "nissan-gt-r-r35", vehicleName: "Nissan GT-R R35",
-        templateId: "blueprint", sizeId: "30x40", sizeLabel: "30 × 40 cm",
-        customization: { name: "MIA" },
+        id: "oi_100236_1", productId: "ready-car-poster", sku: "SC-MDF-3040", productName: "Car poster",
+        carSlug: "bmw-m3-g80", vehicleName: "BMW M3 Competition", colour: "black", sizeId: "30x40", sizeLabel: "30 × 40 cm",
         quantity: 2, unitPrice: money(3900), lineTotal: money(7800),
       },
     ],

@@ -1,84 +1,86 @@
 import type { Metadata } from "next";
-import { Faq } from "@/components/sell/Faq";
-import { HOW_FAQ } from "@/content/faq";
 import type { ReactNode } from "react";
-import { CutoutFit } from "@/components/cars/CutoutFit";
 import { ProofRow } from "@/components/home/HomeSections";
-import { PageHero } from "@/components/showroom/PageHero";
-import { WallPoster } from "@/components/showroom/WallPoster";
-import { IconPackage } from "@/components/ui/icons";
+import { PosterFaceImage, PosterViewImage } from "@/components/posters/PosterImage";
+import { Faq } from "@/components/sell/Faq";
+import { Reveal } from "@/components/ui/Reveal";
+import { HOW_FAQ } from "@/content/faq";
 import { formatPrice } from "@/lib/format";
+import { cheapestPrice } from "@/lib/showcase";
 import { getRepositories } from "@/server/repositories";
 
 export const metadata: Metadata = {
   title: "How it works",
-  description: "Pick your car, choose a style, add your name, and we print and ship your poster. Here is what happens at each step.",
+  description: "Pick your car, choose black or white and a size, and we print it on a 7 mm board and bring it to your door.",
   alternates: { canonical: "/how-it-works" },
 };
 
-
-function Step({ n, title, body, children, visualClass = "stage-soft" }: { n: number; title: string; body: string; children: ReactNode; visualClass?: string }) {
+/** One stop of the story: a big picture on one side, a number and two lines on the other. */
+function Step({ n, title, body, children }: { n: number; title: string; body: string; children: ReactNode }) {
   return (
-    <li className="card flex h-full flex-col overflow-hidden">
-      <div className={`${visualClass} relative h-28 sm:h-40`} aria-hidden="true">{children}</div>
-      <div className="p-4 sm:p-6">
-        <p className="spec">Step {n}</p>
-        <h2 className="mt-0.5 text-[1.0625rem] font-semibold leading-snug tracking-[-0.02em] sm:text-[1.3125rem]">{title}</h2>
-        <p className="mt-1.5 text-[0.9375rem] leading-snug text-muted">{body}</p>
+    <Reveal as="li" className="grid items-center gap-x-14 gap-y-5 lg:grid-cols-2">
+      <div className={`gallery-dark scope-dark aspect-[5/4] rounded-[var(--lg-radius-xl)] sm:aspect-[3/2] lg:aspect-[5/4] ${n % 2 === 0 ? "lg:order-2" : ""}`}>{children}</div>
+      <div className="flex gap-4 sm:gap-5 lg:block">
+        <span aria-hidden="true" className="step-number">{n}</span>
+        <div>
+          <h2 className="h-display h-section lg:mt-3"><span className="sr-only">Step {n}: </span>{title}</h2>
+          <p className="lead mt-2 max-w-[36ch] sm:mt-3">{body}</p>
+        </div>
       </div>
-    </li>
+    </Reveal>
   );
 }
 
+const Lit = () => (<><div className="slats" /><div className="glow inset-x-[12%] inset-y-[2%]" /></>);
+const FAN = [
+  ["ferrari-sf90-stradale", "black", "left-[7%] top-[20%] w-[31%] -rotate-6"],
+  ["bmw-m4-g82", "white", "right-[7%] top-[20%] w-[31%] rotate-6"],
+  ["lamborghini-revuelto", "black", "left-[32%] top-[9%] w-[36%] z-[1]"],
+] as const;
+
 export default async function HowItWorksPage() {
   const repos = getRepositories();
-  const [cars, templates, rules, sizes, products] = await Promise.all([repos.cars.listEntries(), repos.templates.list(), repos.products.getShippingRules(), repos.products.listSizes(), repos.products.listProducts()]);
-  const pick = (slug: string) => cars.find((e) => e.generation.slug === slug) ?? cars[0]!;
-  const step1 = pick("porsche-911-992");
-  const step2 = pick("bmw-m4-g82");
-  const photo1 = step1.generation.photos[0];
-  const cheapest = products.flatMap((p) => p.variants).reduce((a, b) => (a.price.amount <= b.price.amount ? a : b));
+  const [rules, sizes, product, posters] = await Promise.all([repos.products.getShippingRules(), repos.products.listSizes(), repos.products.getReadyProduct(), repos.posters.list()]);
+  const days = `${rules.minBusinessDays}–${rules.maxBusinessDays}`;
 
   return (
     <>
-      <PageHero title="From your car to your wall." lead="Four steps, about two minutes, no account." />
-
-      <div className="container-x mt-8 sm:mt-10">
-        <ol className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-          <Step n={1} title="Pick your car" body="Search the catalog for your exact model and generation.">
-            {photo1?.mode === "cutout" && <CutoutFit slug={step1.generation.slug} photo={photo1} sizes="(min-width:1024px) 280px, 46vw" className="absolute inset-x-[9%] bottom-[12%] top-[14%]" />}
-          </Step>
-          <Step n={2} title="Choose a style" body="Minimal, Blueprint, Racing, Heritage or Luxury, in three sizes." visualClass="wall">
-            <div className="absolute inset-x-0 bottom-3 top-3 flex items-center justify-center gap-1.5 px-3 sm:gap-2">
-              {templates.slice(0, 5).map((t) => (
-                <div key={t.id} className="w-[16.5%] shrink-0"><WallPoster entry={step2} template={t} name="ALEX" kind="poster" /></div>
-              ))}
-            </div>
-          </Step>
-          <Step n={3} title="Add your name" body="A name, a line of text, a year and a place. The poster updates live.">
-            <div className="absolute inset-0 flex flex-col items-center justify-center gap-1.5 px-4">
-              <span className="spec self-start sm:self-center">Name</span>
-              <span className="flex min-h-10 w-full max-w-[11rem] items-center rounded-xl bg-surface px-3 text-[1.0625rem] font-semibold shadow-[inset_0_0_0_2px_var(--lg-tint)]">Alex<span className="ml-0.5 inline-block h-5 w-0.5 animate-pulse bg-red" /></span>
-            </div>
-          </Step>
-          <Step n={4} title="We print and ship" body="Checked at exact size, printed on heavyweight matte paper, shipped with tracking.">
-            <div className="absolute inset-0 flex items-center justify-center gap-3">
-              <span className="icon-tile"><IconPackage size={24} /></span>
-              <span className="text-left leading-tight"><span className="block text-[1.75rem] font-bold tracking-[-0.03em] tabular-nums sm:text-[2.125rem]">{rules.minBusinessDays}–{rules.maxBusinessDays}</span><span className="spec block">business days</span></span>
-            </div>
-          </Step>
-        </ol>
+      <div className="container-x page-glow pt-[clamp(2.25rem,6vw,4.5rem)] text-center">
+        <h1 className="h-display h-page mx-auto max-w-[14ch]">From your screen to your wall.</h1>
+        <p className="lead mx-auto mt-4 max-w-[40rem]">Four steps. The first two take a minute, the rest is on us.</p>
       </div>
+
+      <ol className="container-x mt-10 grid gap-12 sm:mt-14 sm:gap-16 lg:gap-20">
+        <Step n={1} title="Find your car." body={`${posters.length} cars are ready to order. Yours is not there? Type it in, and we make it.`}>
+          <Lit />
+          {FAN.map(([slug, colour, place]) => (
+            <div key={slug} className={`absolute ${place}`}><div className="board"><PosterFaceImage slug={slug} colour={colour} alt="" sizes="(min-width:1024px) 200px, 34vw" priority /></div></div>
+          ))}
+        </Step>
+        <Step n={2} title="Black or white. Four sizes." body={`From ${sizes[0]!.label} to ${sizes.at(-1)!.label}. See them side by side, at their real size, before you choose.`}>
+          <Lit />
+          <div className="flex h-full items-end justify-center gap-[3.5%] px-[7%] pb-[13%]">
+            {sizes.map((s, i) => (
+              <div key={s.id} className="board flex-none !aspect-auto" style={{ width: `${s.widthCm * 0.56}%`, aspectRatio: `${s.widthCm} / ${s.heightCm}` }}><PosterFaceImage slug="ferrari-f40" colour={i % 2 ? "white" : "black"} alt="" sizes="(min-width:1024px) 140px, 24vw" className="!object-fill" /></div>
+            ))}
+          </div>
+        </Step>
+        <Step n={3} title="We print it on a board." body="7 mm thick, with a solid edge. We check the car, its name and its figures before anything is printed.">
+          <PosterViewImage slug="porsche-911-gt3-rs-992" colour="black" view="side" alt="A poster seen from the side: the board is 7 mm thick" sizes="(min-width:1024px) 560px, 92vw" className="!h-full object-cover" />
+        </Step>
+        <Step n={4} title="It arrives. You hang it." body={`At your door in ${days} business days. You can follow it on the Track order page.`}>
+          <PosterViewImage slug="mercedes-amg-one" colour="white" view="room" alt="A poster hanging in a living room" sizes="(min-width:1024px) 560px, 92vw" className="!h-full object-cover" />
+        </Step>
+      </ol>
 
       <ProofRow
         items={[
-          [formatPrice(cheapest.price), "posters start at"],
-          [String(sizes.length), `sizes, ${sizes.map((s) => s.label.replace(/ cm$/, "").replace(/ /g, "")).join(", ")} cm`],
+          [formatPrice(cheapestPrice(product.variants)), "posters start at"],
+          [String(sizes.length), "sizes, black or white"],
           [formatPrice(rules.flatRate), "shipping, tracked to your door"],
-          [`${rules.minBusinessDays}–${rules.maxBusinessDays}`, "business days to your door"],
+          [days, "business days to your door"],
         ]}
       />
-
       <Faq items={HOW_FAQ} />
     </>
   );

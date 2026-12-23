@@ -20,7 +20,7 @@ export const siteConfig = {
   name: "SuperCars",
   tagline: "Turn your car into art.",
   description:
-    "Premium personalized automotive artwork, made for your car. Pick your car, choose a style, add your name — we create and ship it.",
+    "Car posters on 7 mm board. Pick your car, choose black or white and your size. Not in the list? Tell us your car and we make it.",
   url: safeOrigin(rawSiteUrl),
   appEnv: process.env.NEXT_PUBLIC_APP_ENV ?? "development",
   /** Placeholder contact — replace before launch. `.example` is a reserved, non-routable domain. */

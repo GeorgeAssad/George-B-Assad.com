@@ -10,9 +10,11 @@
   Cross-Origin-Resource-Policy: same-origin
 /_next/static/*
   Cache-Control: public, max-age=31536000, immutable
-/cars/*
+/posters/*
+  Cache-Control: public, max-age=604800, stale-while-revalidate=86400
+/room/*
+  Cache-Control: public, max-age=604800, stale-while-revalidate=86400
+/art/*
   Cache-Control: public, max-age=604800, stale-while-revalidate=86400
 /og/*
-  Cache-Control: public, max-age=86400
-/templates/*
   Cache-Control: public, max-age=86400

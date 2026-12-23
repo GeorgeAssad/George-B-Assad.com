@@ -1,9 +1,10 @@
-// Fails if any tracked file looks like it contains a secret, or if env files are tracked.
+// Fails if any tracked or new file looks like it contains a secret, or if env files are tracked.
 import { execSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { SECRET_PATTERNS } from "./secret-patterns.mjs";
 
-const files = execSync("git ls-files .", { encoding: "utf8" }).split("\n").filter(Boolean);
+// Tracked files plus new ones that git would add; files deleted but not yet committed are skipped.
+const files = execSync("git ls-files --cached --others --exclude-standard .", { encoding: "utf8" }).split("\n").filter((f) => f && existsSync(f));
 const BINARY = /\.(png|jpe?g|gif|webp|avif|ico|woff2?|ttf|otf|pdf|zip)$/i;
 const SELF = /^scripts\/(check-|secret-patterns)/;
 const problems = [];
@@ -30,4 +31,4 @@ if (problems.length) {
   console.error("Secret scan FAILED:\n" + problems.map((p) => "  - " + p).join("\n"));
   process.exit(1);
 }
-console.log(`Secret scan passed (${files.length} tracked files checked).`);
+console.log(`Secret scan passed (${files.length} files checked).`);

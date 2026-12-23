@@ -7,8 +7,8 @@ export default function CarNotFound() {
       <EmptyState
         icon={<IconSearch size={24} />}
         title="That car isn't in the catalog yet."
-        message="We couldn't find the car you were looking for. Pick yours from the list and start your poster."
-        action={{ label: "Choose your car", href: "/create" }}
+        message="But we can still make it. Tell us the brand, model, year and colour, and see your poster before you order."
+        action={{ label: "Make my own car", href: "/your-car" }}
       />
     </div>
   );

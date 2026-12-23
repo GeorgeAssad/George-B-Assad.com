@@ -12,7 +12,8 @@ export function toPublicOrderView(order: Order): PublicOrderView {
     items: order.items.map((i) => ({
       productName: i.productName,
       vehicleName: i.vehicleName,
-      templateId: i.templateId,
+      colour: i.colour,
+      ...(i.brief ? { car: { brand: i.brief.brand, model: i.brief.model, year: i.brief.year } } : { carSlug: i.carSlug }),
       sizeLabel: i.sizeLabel,
       quantity: i.quantity,
     })),

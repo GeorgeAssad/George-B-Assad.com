@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { OWN_CAR_PRODUCT_ID, READY_PRODUCT_ID } from "@/config/catalog";
 import { ORDER_ID_PATTERN } from "./ids";
 
 /* SHARED VALIDATION. The browser uses these for UX only; the server re-runs
@@ -17,9 +18,10 @@ export function normalizeText(input: string): string {
 const text = (max: number) => z.string().max(max * 4).transform(normalizeText);
 
 export const LIMITS = {
-  posterName: 24,
-  posterText: 60,
-  posterLocation: 40,
+  carBrand: 30,
+  carModel: 40,
+  carPaint: 30,
+  carNotes: 200,
   customerName: 80,
   addressLine: 100,
   city: 60,
@@ -30,6 +32,8 @@ export const LIMITS = {
 } as const;
 
 const POSTER_CHARS = /^[\p{L}\p{M}\p{N} .,'’&/#!:+\-–·]*$/u;
+/** Free text people write to us (gift note, car notes). */
+const NOTE_CHARS = /^[\p{L}\p{M}\p{N} .,'’&/#!?:;+()\-–·"“”%]*$/u;
 const PERSON_CHARS = /^[\p{L}\p{M} .'’-]+$/u;
 const ADDRESS_CHARS = /^[\p{L}\p{M}\p{N} .,'’#/\-–]+$/u;
 
@@ -41,30 +45,36 @@ const posterField = (label: string, max: number) =>
       .regex(POSTER_CHARS, `${label} contains characters we can't print`),
   );
 
-export const customizationSchema = z.strictObject({
-  name: posterField("Name", LIMITS.posterName).pipe(z.string().min(1, "Enter the name for your poster")),
-  text: posterField("Text", LIMITS.posterText).optional().transform((v) => v || undefined),
-  year: text(4)
-    .pipe(z.string().regex(/^(?:|(?:18|19|20)\d{2})$/, "Enter a four-digit year"))
+/** A car that is not in the catalog, in the customer's words. */
+export const carBriefSchema = z.strictObject({
+  brand: posterField("Brand", LIMITS.carBrand).pipe(z.string().min(2, "Enter the brand, like BMW")),
+  model: posterField("Model", LIMITS.carModel).pipe(z.string().min(1, "Enter the full model name, like M5 Competition")),
+  year: text(4).pipe(z.string().regex(/^(?:18|19|20)\d{2}$/, "Enter the year, like 2021")),
+  paint: posterField("Colour", LIMITS.carPaint).pipe(z.string().min(2, "Choose or type the colour of the car")),
+  notes: text(LIMITS.carNotes)
+    .pipe(z.string().max(LIMITS.carNotes, `Notes must be at most ${LIMITS.carNotes} characters`).regex(NOTE_CHARS, "Notes contain characters we can't read"))
     .optional()
     .transform((v) => v || undefined),
-  location: posterField("Location", LIMITS.posterLocation).optional().transform((v) => v || undefined),
 });
 
-export const sizeIdSchema = z.enum(["30x40", "40x60", "50x70"]);
-export const templateIdSchema = z.enum(["minimal", "blueprint", "racing", "heritage", "luxury"]);
+export const sizeIdSchema = z.enum(["20x30", "30x40", "40x60", "50x70"]);
 export const slugSchema = z.string().regex(/^[a-z0-9]+(?:-[a-z0-9.]+)*$/, "Invalid identifier").max(80);
 export const idSchema = z.string().regex(/^[A-Za-z0-9_-]{1,64}$/, "Invalid identifier");
 
-export const cartItemInputSchema = z.strictObject({
+export const colourSchema = z.enum(["black", "white"]);
+
+const lineShape = {
   id: idSchema,
-  productId: idSchema,
   sizeId: sizeIdSchema,
-  carSlug: slugSchema,
-  templateId: templateIdSchema,
-  customization: customizationSchema,
+  colour: colourSchema,
   quantity: z.number().int().min(1).max(LIMITS.quantity),
-});
+};
+
+/** A ready-made poster takes a car, a colour and a size, and nothing else. */
+const readyItemSchema = z.strictObject({ ...lineShape, productId: z.literal(READY_PRODUCT_ID), carSlug: slugSchema });
+const ownCarItemSchema = z.strictObject({ ...lineShape, productId: z.literal(OWN_CAR_PRODUCT_ID), brief: carBriefSchema });
+
+export const cartItemInputSchema = z.union([readyItemSchema, ownCarItemSchema]);
 
 export const cartItemsSchema = z.array(cartItemInputSchema).min(1).max(LIMITS.cartLines);
 
@@ -119,7 +129,7 @@ export const addressSchema = z.strictObject({
 /** A gift order: an optional note printed on a card, and a packing slip without prices. */
 export const giftSchema = z.strictObject({
   note: text(LIMITS.giftNote)
-    .pipe(z.string().max(LIMITS.giftNote, `Gift note must be at most ${LIMITS.giftNote} characters`).regex(/^[\p{L}\p{M}\p{N} .,'’&/#!?:;+()\-–·"“”]*$/u, "Gift note contains characters we can't print"))
+    .pipe(z.string().max(LIMITS.giftNote, `Gift note must be at most ${LIMITS.giftNote} characters`).regex(NOTE_CHARS, "Gift note contains characters we can't print"))
     .optional()
     .transform((v) => v || undefined),
 });
@@ -143,21 +153,9 @@ export const supportRequestSchema = z.strictObject({
   message: text(LIMITS.supportMessage).pipe(z.string().min(1, "Type a question").max(LIMITS.supportMessage)),
 });
 
-export const designRequestSchema = z.strictObject({
-  carSlug: slugSchema,
-  templateId: templateIdSchema,
-  sizeId: sizeIdSchema,
-  customization: customizationSchema,
-});
-
-export const assetKindSchema = z.enum(["web_preview", "social_image", "print_image", "print_pdf", "master_source"]);
-
-export const validateArtworkRequestSchema = z.strictObject({
-  sizeId: sizeIdSchema,
-  widthPx: z.number().int().min(1).max(20000),
-  heightPx: z.number().int().min(1).max(20000),
-});
+/** Reads one preview: the signed token our server handed out when it started. */
+export const previewTokenSchema = z.strictObject({ token: z.string().regex(/^[A-Za-z0-9_-]{8,300}\.[0-9]{10,16}\.[A-Za-z0-9_-]{20,100}$/, "Invalid preview") });
 
 export type CartItemInput = z.infer<typeof cartItemInputSchema>;
 export type CheckoutRequest = z.infer<typeof checkoutRequestSchema>;
-export type CustomizationInput = z.infer<typeof customizationSchema>;
+export type CarBriefInput = z.infer<typeof carBriefSchema>;

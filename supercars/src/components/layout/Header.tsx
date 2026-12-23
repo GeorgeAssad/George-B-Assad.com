@@ -10,13 +10,14 @@ import { CartButton } from "@/components/cart/CartButton";
 import { primaryNav } from "@/config/nav";
 import { headerCreateMode } from "@/lib/layout-rules";
 import { useScrolledPast } from "@/lib/use-scrolled-past";
+import { useOverDark } from "@/lib/use-over-dark";
 import { Logo } from "./Logo";
 import { ThemeToggle } from "./ThemeToggle";
 
 const isActive = (pathname: string, href: string) => pathname === href || pathname.startsWith(`${href}/`);
 
 /**
- * The site's single navigation: a floating glass bar with five links, the light/dark switch, the cart and ONE "Create your poster" button.
+ * The site's single navigation: a floating glass bar with five links, the light/dark switch, the cart and ONE "Choose your car" button.
  * On phones the same five links live in a menu, so nothing is offered twice on screen.
  */
 export function Header() {
@@ -25,12 +26,13 @@ export function Header() {
   // The menu is tied to the path it was opened on, so navigating closes it without an effect.
   const menuOpen = menuFor === pathname;
   const mode = headerCreateMode(pathname);
-  // On Home the hero has the button; the header's one fades in once the hero's has scrolled away.
-  const heroGone = useScrolledPast(mode === "after-hero" ? "[data-hero-cta]" : null);
+  // On Home and the Shop the page has the button; the header's one fades in once that has scrolled away.
+  const heroGone = useScrolledPast(mode === "after-hero" ? "[data-hero-cta]" : null, false, pathname);
   const showCreate = mode === "always" || (mode === "after-hero" && heroGone);
+  const overDark = useOverDark(pathname);
 
   return (
-    <header className="lg-nav lg-nav--floating site-nav">
+    <header className={`lg-nav lg-nav--floating site-nav ${overDark ? "scope-dark" : ""}`}>
       <div className="flex h-14 items-center gap-0.5 pl-4 pr-2 sm:gap-1 sm:pl-5">
         <Logo />
 
@@ -49,9 +51,9 @@ export function Header() {
         <ThemeToggle className="shrink-0" />
         <CartButton className="shrink-0" />
         {showCreate && (
-          <Button href="/create" size="sm" aria-label="Create your poster" className={`shrink-0 sm:ml-1 ${mode === "after-hero" ? "page-enter" : ""}`}>
-            <span className="sm:hidden">Create</span>
-            <span className="max-sm:hidden">Create your poster</span>
+          <Button href="/cars" size="sm" aria-label="Choose your car" className={`shrink-0 sm:ml-1 ${mode === "after-hero" ? "page-enter" : ""}`}>
+            <span className="sm:hidden">Choose</span>
+            <span className="max-sm:hidden">Choose your car</span>
           </Button>
         )}
         <button type="button" onClick={() => setMenuFor(pathname)} className="lg-icon-button shrink-0 lg:hidden" aria-label="Open menu" aria-haspopup="dialog">

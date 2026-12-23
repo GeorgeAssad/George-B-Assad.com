@@ -1,12 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { quoteCart, computeShipping } from "@/server/checkout/pricing";
 import { money } from "@/domain/money";
-import type { CartItem } from "@/domain/cart";
+import type { OwnCarCartItem, ReadyCartItem } from "@/domain/cart";
 
-const item = (over: Partial<CartItem> = {}): CartItem => ({
-  id: "l1", productId: "custom-car-poster", sizeId: "50x70", carSlug: "bmw-m3-g80", templateId: "racing",
-  customization: { name: "GEORGE" }, quantity: 1, ...over,
-});
+const item = (over: Partial<ReadyCartItem> = {}): ReadyCartItem => ({ id: "l1", productId: "ready-car-poster", sizeId: "50x70", carSlug: "bmw-m3-g80", colour: "black", quantity: 1, ...over });
+const own: OwnCarCartItem = { id: "o1", productId: "own-car-poster", sizeId: "40x60", colour: "white", quantity: 1, brief: { brand: "BMW", model: "BMW M5 Touring", year: "2025", paint: "Red" } };
 
 describe("quoteCart (authoritative pricing)", () => {
   it("prices from the catalog, not from the client", async () => {
@@ -30,25 +28,15 @@ describe("quoteCart (authoritative pricing)", () => {
     expect(big.totals.shippingNote).toBe("");
   });
 
-  it("tells a print what the framed poster of the same size costs (server-priced upgrade)", async () => {
-    const q = await quoteCart([item({ sizeId: "30x40" }), item({ id: "l2", productId: "framed-car-poster", sizeId: "30x40" })]);
-    expect(q.lines[0]?.upgrade).toEqual({ productId: "framed-car-poster", unitPrice: money(7900), difference: money(4000) });
-    expect(q.lines[1]?.upgrade).toBeUndefined();
-    const lux = await quoteCart([item({ sizeId: "40x60", templateId: "luxury" })]);
-    expect(lux.lines[0]?.upgrade).toEqual({ productId: "framed-car-poster", unitPrice: money(10900 + 1000), difference: money(5000) });
+  it("prices a customer's own car like a poster from the list, and names it without repeating the brand", async () => {
+    const q = await quoteCart([own, item({ sizeId: "40x60" })]);
+    expect(q.lines.map((l) => l.unitPrice)).toEqual([money(5900), money(5900)]);
+    expect(q.lines[0]?.vehicleName).toBe("BMW M5 Touring");
+    expect(q.lines[0]?.sku).not.toBe(q.lines[1]?.sku);
   });
 
-  it("adds the template surcharge server-side (luxury)", async () => {
-    const q = await quoteCart([item({ templateId: "luxury", sizeId: "40x60" })]);
-    expect(q.lines[0]?.unitPrice).toEqual(money(5900 + 1000));
-  });
-
-  it("reports unknown products, cars and templates instead of pricing them", async () => {
-    const q = await quoteCart([
-      item({ id: "a", productId: "nope" }),
-      item({ id: "b", carSlug: "not-a-car" }),
-      item({ id: "c", templateId: "minimal" }),
-    ]);
+  it("reports unknown products and cars instead of pricing them", async () => {
+    const q = await quoteCart([item({ id: "a", productId: "custom-car-poster" }), item({ id: "b", carSlug: "not-a-car" }), item({ id: "c" })]);
     expect(q.rejected.map((r) => r.itemId)).toEqual(["a", "b"]);
     expect(q.lines).toHaveLength(1);
   });

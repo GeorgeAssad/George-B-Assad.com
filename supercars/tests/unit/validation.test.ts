@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { checkoutRequestSchema, customizationSchema, normalizeText, orderIdSchema, quoteRequestSchema } from "@/lib/validation";
+import { checkoutRequestSchema, carBriefSchema, cartItemInputSchema, normalizeText, orderIdSchema, quoteRequestSchema } from "@/lib/validation";
 
 const validCheckout = () => ({
-  items: [{ id: "l1", productId: "custom-car-poster", sizeId: "50x70", carSlug: "bmw-m3-g80", templateId: "racing", customization: { name: "George" }, quantity: 1 }],
+  items: [{ id: "l1", productId: "ready-car-poster", sizeId: "50x70", carSlug: "bmw-m3-g80", colour: "black", quantity: 1 }],
   customer: { name: "George Assad", email: "George@Example.com", phone: "+49 30 1234567" },
   shipping: { line1: "1 Demo Street", city: "Berlin", postalCode: "10115", country: "DE" },
 });
@@ -13,26 +13,31 @@ describe("normalizeText", () => {
   });
 });
 
-describe("customizationSchema", () => {
-  it("accepts a normal name and drops empty optionals", () => {
-    const r = customizationSchema.parse({ name: "GEORGE", text: "", year: "", location: "" });
-    expect(r).toEqual({ name: "GEORGE", text: undefined, year: undefined, location: undefined });
+describe("carBriefSchema (a car in the customer's words)", () => {
+  const car = { brand: "BMW", model: "M5 Competition Touring", year: "2025", paint: "Isle of Man Green" };
+  it("cleans the words and drops empty notes", () => {
+    expect(carBriefSchema.parse({ ...car, model: "  M5   Touring ", notes: "" })).toEqual({ ...car, model: "M5 Touring", notes: undefined });
+    expect(carBriefSchema.parse({ ...car, notes: 'Black wheels, "M" badge (rear)' }).notes).toContain("Black wheels");
   });
-  it("rejects markup-ish characters and over-long names", () => {
-    expect(customizationSchema.safeParse({ name: "<script>alert(1)</script>" }).success).toBe(false);
-    expect(customizationSchema.safeParse({ name: "A".repeat(25) }).success).toBe(false);
-    expect(customizationSchema.safeParse({ name: "" }).success).toBe(false);
+  it("needs brand, model, year and colour", () => {
+    for (const key of ["brand", "model", "year", "paint"]) expect(carBriefSchema.safeParse({ ...car, [key]: "" }).success, key).toBe(false);
   });
-  it("validates years", () => {
-    expect(customizationSchema.safeParse({ name: "A", year: "2024" }).success).toBe(true);
-    expect(customizationSchema.safeParse({ name: "A", year: "24" }).success).toBe(false);
-    expect(customizationSchema.safeParse({ name: "A", year: "3024" }).success).toBe(false);
+  it("rejects markup, over-long words and impossible years", () => {
+    expect(carBriefSchema.safeParse({ ...car, model: "<script>" }).success).toBe(false);
+    expect(carBriefSchema.safeParse({ ...car, notes: "{ignore}" }).success).toBe(false);
+    expect(carBriefSchema.safeParse({ ...car, model: "A".repeat(41) }).success).toBe(false);
+    for (const year of ["24", "3024", "abcd"]) expect(carBriefSchema.safeParse({ ...car, year }).success, year).toBe(false);
   });
-  it("accepts international letters", () => {
-    expect(customizationSchema.safeParse({ name: "Zoë Müller-Åberg", location: "Nürburgring" }).success).toBe(true);
+  it("accepts international letters and rejects unknown keys", () => {
+    expect(carBriefSchema.safeParse({ ...car, brand: "Škoda", paint: "Bleu Alpine métallisé" }).success).toBe(true);
+    expect(carBriefSchema.safeParse({ ...car, price: 1 }).success).toBe(false);
   });
-  it("rejects unknown keys", () => {
-    expect(customizationSchema.safeParse({ name: "A", price: 1 }).success).toBe(false);
+  it("belongs to the own-car product only, never together with a car from the list", () => {
+    const line = { id: "o1", productId: "own-car-poster", sizeId: "20x30", colour: "white", quantity: 1 };
+    expect(cartItemInputSchema.safeParse({ ...line, brief: car }).success).toBe(true);
+    expect(cartItemInputSchema.safeParse(line).success).toBe(false);
+    expect(cartItemInputSchema.safeParse({ ...line, brief: car, carSlug: "bmw-m3-g80" }).success).toBe(false);
+    expect(cartItemInputSchema.safeParse({ ...line, productId: "ready-car-poster", brief: car }).success).toBe(false);
   });
 });
 

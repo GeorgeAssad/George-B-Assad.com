@@ -2,6 +2,8 @@
 /* Liquid Glass kit (tokens + .lg-* components), kept verbatim in its own file. It sits in the components layer
    so Tailwind utilities can still adjust an element that carries a kit class. */
 @import "../styles/liquid-glass.css" layer(components);
+/* The gallery look and every animation beyond the basics. */
+@import "../styles/motion.css";
 
 /* ==========================================================================
    SUPERCARS × LIQUID GLASS
@@ -62,19 +64,13 @@
   --ease: var(--lg-ease);
   --font-sans: var(--lg-font);
   --font-display: var(--lg-font-display);
-  /* The printed posters keep their own display face; the site itself never uses it. */
-  --font-poster: "Barlow Condensed", "Arial Narrow", "Helvetica Neue", sans-serif;
-  /* Soft studio backdrop behind a car on a light page. */
-  --stage-a: #ffffff;
-  --stage-b: #e9e9ee;
-  --car-shadow: rgb(0 0 0 / 0.26);
   --wall-a: #efeeeb;
   --wall-b: #e3e1dc;
 }
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) { --stage-a: #2a2a2e; --stage-b: #101012; --car-shadow: rgb(0 0 0 / 0.7); --wall-a: #2a2a2d; --wall-b: #161618; }
+  :root:not([data-theme="light"]) { --wall-a: #2a2a2d; --wall-b: #161618; }
 }
-:root[data-theme="dark"], .scope-dark { --stage-a: #2a2a2e; --stage-b: #101012; --car-shadow: rgb(0 0 0 / 0.7); --wall-a: #2a2a2d; --wall-b: #161618; }
+:root[data-theme="dark"], .scope-dark { --wall-a: #2a2a2d; --wall-b: #161618; }
 :root[data-theme="light"] { color-scheme: light; }
 :root[data-theme="dark"] { color-scheme: dark; }
 
@@ -290,41 +286,6 @@ fieldset { min-width: 0; }
   .ticks li::before { content: "✓"; color: var(--lg-positive); font-weight: 700; }
 }
 
-/* ------------------------------------------------------- product stage ---- */
-/* The one deliberately dark surface: a studio the car stands in and the glass floats over. */
-.stage {
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  border-radius: var(--lg-radius-xl);
-  background:
-    radial-gradient(62% 52% at 50% -6%, rgb(255 255 255 / 0.2), transparent 70%),
-    radial-gradient(48% 42% at 86% 92%, rgb(225 6 0 / 0.42), transparent 72%),
-    radial-gradient(46% 40% at 10% 96%, rgb(10 132 255 / 0.26), transparent 72%),
-    linear-gradient(180deg, #202127 0%, #111216 55%, #08080a 100%);
-  background-color: #0b0b0e;
-  box-shadow: var(--lg-lift-2);
-}
-/* Floor: a faint glossy plane fading to the horizon. */
-.stage-floor {
-  position: absolute;
-  inset: auto 0 0 0;
-  height: 34%;
-  z-index: -1;
-  background: linear-gradient(180deg, transparent, rgb(255 255 255 / 0.07) 40%, rgb(255 255 255 / 0.02));
-  -webkit-mask-image: radial-gradient(ellipse 75% 100% at 50% 0, #000 35%, transparent 78%);
-  mask-image: radial-gradient(ellipse 75% 100% at 50% 0, #000 35%, transparent 78%);
-  pointer-events: none;
-}
-/* Light studio backdrop for product tiles and inner pages (follows the theme). */
-.stage-soft {
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  background:
-    radial-gradient(90% 70% at 50% 0%, var(--stage-a), transparent 72%),
-    linear-gradient(180deg, color-mix(in srgb, var(--stage-a) 60%, var(--stage-b)), var(--stage-b));
-}
 /* Gallery wall for posters. */
 .wall {
   position: relative;
@@ -334,57 +295,17 @@ fieldset { min-width: 0; }
     radial-gradient(80% 60% at 50% 0%, color-mix(in srgb, var(--wall-a) 70%, #fff), transparent 75%),
     linear-gradient(180deg, var(--wall-a), var(--wall-b));
 }
-/* Soft drop shadow that follows the car's own silhouette. */
-.studio-car { filter: drop-shadow(0 14px 14px var(--car-shadow)); }
-.scope-dark .studio-car, .stage .studio-car { filter: drop-shadow(0 22px 22px rgb(0 0 0 / 0.55)); }
-/* Contact shadow inside a CutoutFit box: a dark ellipse right under the tyres (the car image is stacked above it). */
-.studio-contact {
-  position: absolute;
-  left: 6%;
-  right: 6%;
-  bottom: -1.5%;
-  height: 8%;
-  background: radial-gradient(ellipse 50% 50% at 50% 50%, var(--car-shadow), transparent 100%);
-  pointer-events: none;
-}
-.studio-contact + picture { position: relative; z-index: 1; }
-/* Kept for the share-image template. */
-.studio-shadow { position: absolute; left: 8%; right: 8%; bottom: -2.2%; height: 8%; background: radial-gradient(ellipse at center, rgb(0 0 0 / 0.85), transparent 68%); filter: blur(6px); pointer-events: none; }
-.studio-reflection { position: absolute; left: 0; right: 0; top: 100%; transform: scaleY(-1); opacity: 0.26; pointer-events: none; -webkit-mask-image: linear-gradient(to top, rgb(0 0 0 / 0.9), transparent 52%); mask-image: linear-gradient(to top, rgb(0 0 0 / 0.9), transparent 52%); }
-
-/* Hover: the car eases forward inside its tile. */
-.studio-lift { transition: transform 0.6s var(--lg-ease); }
-@media (hover: hover) { .group:hover .studio-lift { transform: translate3d(0, -2%, 0) scale(1.04); } }
-
-/* Hero studio: a pure-CSS style picker. Radio inputs choose which poster (and which link) is shown; no script. */
-.studio [data-i] { display: none; }
-.studio:has(input[value="0"]:checked) [data-i="0"],
-.studio:has(input[value="1"]:checked) [data-i="1"],
-.studio:has(input[value="2"]:checked) [data-i="2"],
-.studio:has(input[value="3"]:checked) [data-i="3"],
-.studio:has(input[value="4"]:checked) [data-i="4"] { display: block; }
-.swatch { position: relative; display: block; width: 2.25rem; height: 2.25rem; border-radius: 50%; cursor: pointer; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.28); transition: transform var(--lg-dur-fast) var(--lg-ease), box-shadow var(--lg-dur) var(--lg-ease); }
-.swatch:active { transform: scale(0.94); }
-input:checked + .swatch { box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.28), 0 0 0 2px #0b0b0e, 0 0 0 4px #fff; }
-input:focus-visible + .swatch { outline: 3px solid color-mix(in srgb, var(--lg-tint) 70%, transparent); outline-offset: 5px; }
-
 /* ------------------------------------------------------------ motion ---- */
 @keyframes page-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 @keyframes shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
 @keyframes pulse-ring { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--red) 55%, transparent); } 100% { box-shadow: 0 0 0 14px transparent; } }
-@keyframes draw { to { stroke-dashoffset: 0; } }
 @keyframes pop { 0% { transform: scale(0.6); opacity: 0; } 60% { transform: scale(1.08); opacity: 1; } 100% { transform: scale(1); } }
 @keyframes cart-bump { 0%, 100% { transform: scale(1); } 40% { transform: scale(1.28); } }
-@keyframes scan { 0% { transform: translateY(-100%); } 100% { transform: translateY(300%); } }
-@keyframes rise { from { opacity: 0; transform: translateY(24px) scale(0.98); } to { opacity: 1; transform: none; } }
-@keyframes drive-in { from { opacity: 0; transform: translate3d(6%, 0, 0) scale(0.98); } to { opacity: 1; transform: none; } }
 
 /* `backwards` (not `both`): a filling transform animation would make this wrapper the
    containing block for every position:fixed descendant (sticky bars, etc.). */
 .page-enter { animation: page-in 0.5s var(--lg-ease) backwards; }
-.hero-in { animation: rise 0.9s var(--lg-ease) backwards; animation-delay: var(--d, 0ms); }
 .stagger { animation: page-in 0.7s var(--lg-ease) backwards; animation-delay: var(--d, 0ms); }
-.drive-in { animation: drive-in 1s var(--lg-ease) backwards; animation-delay: var(--d, 120ms); }
 
 .skeleton {
   background: linear-gradient(100deg, var(--elevated) 30%, var(--raised) 50%, var(--elevated) 70%);
@@ -434,6 +355,9 @@ input:focus-visible + .swatch { outline: 3px solid color-mix(in srgb, var(--lg-t
 .dialog::backdrop { background: rgb(0 0 0 / 0.28); }
 .dialog[open] { animation: dialog-in 0.42s var(--lg-ease-spring) backwards; }
 .dialog-center { margin: auto; width: min(92vw, 34rem); max-height: 88dvh; border-radius: var(--lg-radius-xl); overflow: auto; }
+/* The full-screen picture viewer is always dark, like the product stage. */
+.dialog.dialog-viewer { width: min(96vw, 62rem); max-height: 96dvh; background: rgb(14 14 16 / 0.96); }
+.dialog-viewer::backdrop { background: rgb(0 0 0 / 0.72); }
 .dialog-right {
   inset: 0.75rem 0.75rem 0.75rem auto;
   margin: 0;
@@ -458,19 +382,6 @@ input:focus-visible + .swatch { outline: 3px solid color-mix(in srgb, var(--lg-t
 }
 
 /* ---------------------------------------------------------------- brand ---- */
-.logo-mark {
-  display: inline-grid;
-  place-items: center;
-  width: 1.75rem;
-  height: 1.75rem;
-  border-radius: 0.5rem;
-  background: linear-gradient(145deg, #ff453a, #d70015);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.45);
-  color: #fff;
-  font: italic 800 0.6875rem/1 var(--lg-font-display);
-  letter-spacing: -0.02em;
-}
-
 @supports (padding: max(0px)) {
   .safe-bottom { padding-bottom: max(0.5rem, env(safe-area-inset-bottom)); }
 }
@@ -489,11 +400,4 @@ input:focus-visible + .swatch { outline: 3px solid color-mix(in srgb, var(--lg-t
 .no-scrollbar { scrollbar-width: none; }
 .no-scrollbar::-webkit-scrollbar { display: none; }
 
-/* Poster SVG type families as classes (keeps the repeated font stacks out of the markup). */
-.pf-display { font-family: var(--font-poster); }
-.pf-sans { font-family: "Inter Variable", Inter, "Helvetica Neue", Arial, sans-serif; }
-.pf-serif { font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; }
-.pf-mono { font-family: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, monospace; }
 
-/* Skip layout/paint of long below-the-fold sections until they approach the viewport. */
-.cv-auto { content-visibility: auto; contain-intrinsic-size: auto 900px; }

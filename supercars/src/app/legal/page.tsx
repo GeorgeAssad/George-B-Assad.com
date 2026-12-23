@@ -15,7 +15,7 @@ export default function LegalNoticePage() {
         </dl>
       </LegalSection>
       <LegalSection title="Vehicle names and artwork">
-        <p>Vehicle manufacturer and model names are used only to identify the car shown in an artwork. SuperCars is not affiliated with, or endorsed by, any vehicle manufacturer. All vehicle artwork in this prototype is original, generic and created for this project; no manufacturer logos or photographs are used.</p>
+        <p>Vehicle manufacturer and model names are used only to identify the car shown in an artwork. SuperCars is not affiliated with, or endorsed by, any vehicle manufacturer.</p>
       </LegalSection>
     </LegalPage>
   );

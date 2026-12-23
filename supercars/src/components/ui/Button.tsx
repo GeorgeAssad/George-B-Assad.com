@@ -12,7 +12,14 @@ interface CommonProps {
 }
 
 type ButtonProps = CommonProps & ButtonHTMLAttributes<HTMLButtonElement> & { readonly href?: undefined };
-type LinkProps = CommonProps & { readonly href: string; readonly prefetch?: boolean; readonly "aria-label"?: string; readonly onClick?: () => void };
+type LinkProps = CommonProps & {
+  readonly href: string;
+  readonly prefetch?: boolean;
+  readonly "aria-label"?: string;
+  readonly onClick?: () => void;
+  /** Marks a page's own "choose your car" action (see lib/layout-rules). */
+  readonly "data-shop-cta"?: boolean;
+};
 
 const classes = (variant: Variant, size: Size, extra?: string) =>
   ["btn", `btn-${variant}`, size === "lg" ? "btn-lg" : size === "sm" ? "btn-sm" : "", extra].filter(Boolean).join(" ");
@@ -23,7 +30,7 @@ export function Button(props: ButtonProps | LinkProps) {
   if (props.href !== undefined) {
     const { href, prefetch, onClick } = props;
     return (
-      <Link href={href} prefetch={prefetch} onClick={onClick} className={classes(variant, size, className)} aria-label={props["aria-label"]}>
+      <Link href={href} prefetch={prefetch} onClick={onClick} className={classes(variant, size, className)} aria-label={props["aria-label"]} data-shop-cta={props["data-shop-cta"] ? "" : undefined}>
         {children}
       </Link>
     );

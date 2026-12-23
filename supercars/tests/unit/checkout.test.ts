@@ -4,13 +4,14 @@ import { getRepositories } from "@/server/repositories";
 import { createServices } from "@/server/services";
 import { createMockPaymentProvider } from "@/server/services/mock/payment";
 import { getServerEnv } from "@/config/env";
+import { toPublicOrderView } from "@/lib/public-order";
 import { ApiError } from "@/server/security/api-handler";
 import type { CheckoutRequest } from "@/lib/validation";
 import { checkoutRequestSchema } from "@/lib/validation";
 
 const request = (over: Partial<CheckoutRequest> = {}): CheckoutRequest =>
   checkoutRequestSchema.parse({
-    items: [{ id: "l1", productId: "custom-car-poster", sizeId: "50x70", carSlug: "bmw-m3-g80", templateId: "racing", customization: { name: "GEORGE" }, quantity: 1 }],
+    items: [{ id: "l1", productId: "ready-car-poster", sizeId: "50x70", carSlug: "bmw-m3-g80", colour: "black", quantity: 1 }],
     customer: { name: "George Assad", email: "g@example.com" },
     shipping: { line1: "1 Demo Street", city: "Berlin", postalCode: "10115", country: "DE" },
     ...over,
@@ -38,7 +39,7 @@ describe("checkout flow (demo)", () => {
     expect(order).toMatchObject({ id: "SC-FLOW01", status: "design", mode: "demo" });
     expect(order.payment).toMatchObject({ status: "paid", provider: "mock", demo: true });
     expect(order.total.amount).toBe(7900 + 790);
-    expect(order.items[0]).toMatchObject({ unitPrice: { amount: 7900 }, vehicleName: "BMW M3 G80" });
+    expect(order.items[0]).toMatchObject({ unitPrice: { amount: 7900 }, vehicleName: "BMW M3 Competition", carSlug: "bmw-m3-g80", colour: "black" });
     expect(order.estimatedDelivery.from > "2026-10-01").toBe(true);
     expect(order.customer.id).toMatch(/^cus_/);
   });
@@ -58,7 +59,7 @@ describe("checkout flow (demo)", () => {
     const { sessionId } = await startCheckout(cheap, d);
     const upgraded = request({ items: [{ ...cheap.items[0]!, quantity: 5 }] });
     await expect(confirmCheckout({ sessionId, checkout: upgraded }, d)).rejects.toMatchObject({ status: 409, code: "cart_changed" });
-    const otherCar = request({ items: [{ ...cheap.items[0]!, carSlug: "porsche-911-992" }] });
+    const otherCar = request({ items: [{ id: "l1", productId: "ready-car-poster", sizeId: "50x70", carSlug: "ferrari-f40", colour: "black", quantity: 1 }] });
     await expect(confirmCheckout({ sessionId, checkout: otherCar }, d)).rejects.toMatchObject({ status: 409 });
   });
 
@@ -89,7 +90,7 @@ describe("checkout flow (demo)", () => {
 
   it("refuses to price unknown items", async () => {
     const d = deps();
-    const bad = request({ items: [{ ...request().items[0]!, productId: "hacked-product" }] });
+    const bad = request({ items: [{ id: "l1", productId: "ready-car-poster", sizeId: "50x70", carSlug: "no-such-car", colour: "black", quantity: 1 }] });
     await expect(startCheckout(bad, d)).rejects.toBeInstanceOf(ApiError);
   });
 
@@ -99,18 +100,29 @@ describe("checkout flow (demo)", () => {
     await expect(startCheckout(far, d)).rejects.toMatchObject({ status: 422, code: "shipping_unavailable" });
   });
 
-  it("cart hash changes with any customization change", async () => {
-    const a = request().items;
-    const b = request({ items: [{ ...a[0]!, customization: { name: "GEORGF", text: undefined, year: undefined, location: undefined } }] }).items;
-    expect(await hashCart(a, "DE")).not.toBe(await hashCart(b, "DE"));
-    expect(await hashCart(a, "DE")).toBe(await hashCart(a, "DE"));
+  it("cart hash changes with any change to the described car", async () => {
+    const own = (paint: string): CheckoutRequest["items"] => [{ id: "o1", productId: "own-car-poster", sizeId: "40x60", colour: "white", quantity: 1, brief: { brand: "Audi", model: "RS 3", year: "2024", paint, notes: undefined } }];
+    expect(await hashCart(own("Red"), "DE")).not.toBe(await hashCart(own("Blue"), "DE"));
+    expect(await hashCart(own("Red"), "DE")).toBe(await hashCart(own("Red"), "DE"));
+  });
+
+  it("keeps the described car on the order, and shows only the car (no notes) in public tracking", async () => {
+    const d = deps({ newOrderId: () => "SC-OWNCAR" });
+    const req = request({ items: [{ id: "o1", productId: "own-car-poster", sizeId: "20x30", colour: "white", quantity: 2, brief: { brand: "Audi", model: "RS 3", year: "2024", paint: "Kyalami Green", notes: "Plate from Aleppo" } }] });
+    const { sessionId, totals } = await startCheckout(req, d);
+    expect(totals.total.amount).toBe(2 * 2900 + 790);
+    const order = await confirmCheckout({ sessionId, checkout: req }, d);
+    expect(order.items[0]).toMatchObject({ vehicleName: "Audi RS 3", brief: { paint: "Kyalami Green", notes: "Plate from Aleppo" } });
+    const view = toPublicOrderView(order);
+    expect(view.items[0]).toMatchObject({ vehicleName: "Audi RS 3", colour: "white" });
+    expect(JSON.stringify(view)).not.toContain("Aleppo");
   });
 });
 
 describe("service factory fails closed", () => {
   it("throws when a real provider is selected but not implemented", () => {
     expect(() => createServices(getServerEnv({ PAYMENT_PROVIDER: "stripe" }))).toThrow(/not implemented/);
-    expect(() => createServices(getServerEnv({ AI_PROVIDER: "openai" }))).toThrow(/not implemented/);
+    expect(() => createServices(getServerEnv({ AI_PROVIDER: "elevenlabs" }))).toThrow(/not implemented or its key is missing/);
     expect(() => createServices(getServerEnv({ FULFILLMENT_PROVIDER: "prodigi" }))).toThrow(/not implemented/);
   });
   it("rejects invalid env without echoing values", () => {

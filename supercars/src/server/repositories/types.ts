@@ -1,8 +1,8 @@
-import type { Brand, CarEntry, DesignTemplate, PosterSize, Product, ProductVariant, SizeId, TemplateId } from "@/domain/catalog";
+import type { PosterSize, Product, ProductVariant, SizeId } from "@/domain/catalog";
 import type { Customer, CustomerInput, ShippingDestination } from "@/domain/customer";
 import type { Money } from "@/domain/money";
 import type { Order } from "@/domain/order";
-import type { DemoReview, MediaItem } from "@/domain/content";
+import type { PosterBrand, ReadyPoster } from "@/domain/poster";
 
 /* REPOSITORY BOUNDARIES — the only way server code reads or writes data.
  * Today: local demo data. Later: PostgreSQL / Supabase / D1 behind the same
@@ -15,25 +15,23 @@ export interface ShippingRules {
   readonly maxBusinessDays: number;
 }
 
-export interface CarRepository {
-  listBrands(): Promise<readonly Brand[]>;
-  listEntries(): Promise<readonly CarEntry[]>;
-  getEntryBySlug(slug: string): Promise<CarEntry | null>;
+export interface PosterRepository {
+  list(): Promise<readonly ReadyPoster[]>;
+  getBySlug(slug: string): Promise<ReadyPoster | null>;
+  /** Only brands that have a poster. */
+  listBrands(): Promise<readonly PosterBrand[]>;
 }
 
 export interface ProductRepository {
-  listProducts(): Promise<readonly Product[]>;
-  getProductBySlug(slug: string): Promise<Product | null>;
+  /** The product ready-made posters are sold as. */
+  getReadyProduct(): Promise<Product>;
+  /** The product for a car that is not in the catalog. */
+  getOwnCarProduct(): Promise<Product>;
   getProductById(id: string): Promise<Product | null>;
   getVariant(productId: string, sizeId: SizeId): Promise<ProductVariant | null>;
   listSizes(): Promise<readonly PosterSize[]>;
   listShippingDestinations(): Promise<readonly ShippingDestination[]>;
   getShippingRules(): Promise<ShippingRules>;
-}
-
-export interface TemplateRepository {
-  list(): Promise<readonly DesignTemplate[]>;
-  getById(id: TemplateId): Promise<DesignTemplate | null>;
 }
 
 export interface OrderRepository {
@@ -46,16 +44,9 @@ export interface CustomerRepository {
   upsertByEmail(input: CustomerInput): Promise<Customer>;
 }
 
-export interface ContentRepository {
-  listReviews(): Promise<readonly DemoReview[]>;
-  listMedia(): Promise<readonly MediaItem[]>;
-}
-
 export interface Repositories {
-  readonly cars: CarRepository;
+  readonly posters: PosterRepository;
   readonly products: ProductRepository;
-  readonly templates: TemplateRepository;
   readonly orders: OrderRepository;
   readonly customers: CustomerRepository;
-  readonly content: ContentRepository;
 }

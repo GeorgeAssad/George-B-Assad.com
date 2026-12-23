@@ -6,7 +6,7 @@ export interface NavLink { readonly label: string; readonly href: string }
  */
 export const primaryNav: readonly NavLink[] = [
   { label: "Cars", href: "/cars" },
-  { label: "Shop", href: "/shop" },
+  { label: "Your own car", href: "/your-car" },
   { label: "How it works", href: "/how-it-works" },
   { label: "About", href: "/about" },
   { label: "Track order", href: "/track" },
@@ -18,5 +18,4 @@ export const footerLinks: readonly NavLink[] = [
   { label: "Privacy", href: "/privacy" },
   { label: "Terms", href: "/terms" },
   { label: "Legal", href: "/legal" },
-  { label: "Photo credits", href: "/credits" },
 ];
