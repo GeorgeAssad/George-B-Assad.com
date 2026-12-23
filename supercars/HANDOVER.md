@@ -141,7 +141,7 @@ tests/unit (Vitest) and tests/e2e (Playwright, desktop + mobile projects)
 
 ## 9. Practical gotchas
 
-- **Windows laptop:** `npm run cf:build` fails with a missing `esbuild`. Temporarily copy `node_modules/@opennextjs/aws/node_modules/esbuild` to `node_modules/esbuild` and its `@esbuild/win32-x64` to `node_modules/@esbuild/win32-x64`, build, then remove both copies. Keep `public/_headers` with LF line endings or a unit test fails.
+- **Cloudflare build needs `esbuild`** (`@opennextjs/cloudflare` uses it without listing it), so it is a devDependency here; never remove it. It once dropped out of `package-lock.json` during an `npm install` and the production build failed (the live site kept the old version). After any dependency change, prove it in a fresh clone: `npm ci && npm run cf:build`. Keep `public/_headers` with LF line endings or a unit test fails.
 - **Stop any `next start` server before `npm run verify` or `npm run cf:build`**; they rebuild `.next` and break a running server. Stale `.next` types cause bogus `tsc` errors after deleting pages: `rm -rf .next`.
 - Do not run `pkill -f "<pattern>"` where the pattern also appears in your own command line; it kills your own shell (exit 144). Kill by PID.
 - The shell safety classifier sometimes errors transiently; retrying once usually works, and file edits via the editor tool still work meanwhile.
