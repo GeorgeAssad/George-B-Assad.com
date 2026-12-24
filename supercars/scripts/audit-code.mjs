@@ -13,7 +13,7 @@ function* walk(dir) {
 
 /** [label, regex, allowed file suffixes] */
 const RULES = [
-  ["dangerouslySetInnerHTML", /dangerouslySetInnerHTML/, ["app/layout.tsx"]], // constant theme bootstrap string only
+  ["dangerouslySetInnerHTML", /dangerouslySetInnerHTML/, []],
   ["innerHTML/outerHTML/insertAdjacentHTML", /\b(?:innerHTML|outerHTML|insertAdjacentHTML)\b/, []],
   ["document.write", /document\.write/, []],
   ["eval()", /(?<![\w.])eval\s*\(/, []],

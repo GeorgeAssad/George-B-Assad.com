@@ -1,7 +1,7 @@
 import "@fontsource-variable/tektur/wght.css";
 import type { ReactNode } from "react";
 import type { SizeId } from "@/domain/catalog";
-import { briefTitle, COLOUR_LABEL, type CarBrief, type PosterColour } from "@/domain/poster";
+import { briefTitle, type CarBrief, type PosterColour } from "@/domain/poster";
 import { flagFor, paintHex, type FlagId } from "@/lib/car-words";
 import { badgeText, CAP, fitTitle, POSTER_LAYOUT } from "@/lib/poster-layout";
 
@@ -47,7 +47,7 @@ export function OwnPoster({ car, colour, sizeId, photo, busy = false, label }: O
   const size = (cap: number) => cap / CAP;
 
   return (
-    <div className="own-poster" data-colour={colour} style={{ aspectRatio: `${g.w} / ${g.h}` }} {...(label ? { role: "img", "aria-label": `${label}, ${COLOUR_LABEL[colour].toLowerCase()} background` } : { "aria-hidden": true })}>
+    <div className="own-poster" data-colour={colour} style={{ aspectRatio: `${g.w} / ${g.h}` }} {...(label ? { role: "img", "aria-label": label } : { "aria-hidden": true })}>
       <div className="own-car" style={{ top: `${(g.carY / g.h) * 100}%` }} data-photo={photo ? "" : undefined}>
         {photo ? (
           // Our own address (see /api/preview/image); the picture is already the right size.
@@ -57,7 +57,7 @@ export function OwnPoster({ car, colour, sizeId, photo, busy = false, label }: O
           <div className={`veil ${busy ? "veil-busy" : ""}`} style={{ backgroundColor: paintHex(paint) }}><span className="veil-shade" /></div>
         )}
       </div>
-      <svg viewBox={`0 0 ${g.w} ${g.h}`} className="own-words" aria-hidden="true">
+      <svg viewBox={`0 0 ${g.w} ${g.h}`} className="own-words" aria-hidden="true" direction="ltr">
         <text {...at(g.margin, g.nameY)} fontSize={size(g.name) * k} fill={ink} opacity={empty ? 0.45 : 1}>{name}</text>
         <text {...at(g.w - g.margin, g.nameY)} fontSize={size(g.badge) * k} fill={ink} textAnchor="end" opacity={model ? 1 : 0.45}>{badge}</text>
         <text {...at(g.w - g.margin, g.yearY)} fontSize={size(g.year)} fill={soft} textAnchor="end" opacity={year ? 1 : 0.5}>{year || "Year"}</text>

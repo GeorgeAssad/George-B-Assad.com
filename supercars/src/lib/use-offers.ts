@@ -77,10 +77,10 @@ export function useSecondClock(enabled: boolean): number | null {
 }
 
 /** "2:41:05" or "41:05" (or "3 days" when far away). */
-export function formatCountdown(ms: number): string {
+export function formatCountdown(ms: number, inDays: (n: number) => string = (n) => `${n} days`): string {
   const s = Math.max(0, Math.floor(ms / 1000));
   const days = Math.floor(s / 86400);
-  if (days >= 2) return `${days} days`;
+  if (days >= 2) return inDays(days);
   const h = Math.floor(s / 3600);
   const m = Math.floor((s % 3600) / 60);
   const sec = s % 60;

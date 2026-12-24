@@ -1,16 +1,12 @@
+import { timeline } from "@/i18n/messages/order";
 import { ORDER_STAGES, type OrderStage, type OrderStatus, type TimelineEntry } from "@/domain/order";
 
 /* Pure timeline builder shared by server (public order view) and client (local
  * demo snapshot). `status` is the CURRENT stage: earlier stages are done, the
  * current stage is active, later ones pending. `delivered` is fully done. */
 
-const COPY: Record<OrderStage, { label: string; active: string; done: string; pending: string }> = {
-  confirmed: { label: "Order confirmed", active: "Payment received. Getting your artwork queued.", done: "Payment received (demo).", pending: "Awaiting payment." },
-  design: { label: "Design", active: "Your artwork is being checked.", done: "Artwork approved for print.", pending: "We'll check your artwork next." },
-  print: { label: "Print", active: "Printing and quality inspection.", done: "Printed and inspected.", pending: "Then your poster is printed." },
-  shipped: { label: "Shipped", active: "On its way to you.", done: "Handed to the carrier.", pending: "Ships with tracking." },
-  delivered: { label: "Delivered", active: "Arriving today.", done: "Delivered.", pending: "Delivered to your door." },
-};
+/* The words live with the other translations; this English copy is what the server sends. */
+const COPY: Record<OrderStage, { label: string; active: string; done: string; pending: string }> = timeline.en.stages;
 
 const STAGE_OFFSET_HOURS: Record<OrderStage, number> = { confirmed: 0, design: 1, print: 24, shipped: 72, delivered: 168 };
 

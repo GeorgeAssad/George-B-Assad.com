@@ -12,7 +12,8 @@ export interface ProductInfo {
 
 export interface SupportProvider {
   readonly id: string;
-  answerCustomer(input: { message: string }): Promise<SupportAnswer>;
+  /** `lang` is the language of the page the question came from. */
+  answerCustomer(input: { message: string; lang?: "ar" | "en" }): Promise<SupportAnswer>;
   getOrderStatus(orderId: string): Promise<PublicOrderView | null>;
   getProductInfo(query: string): Promise<ProductInfo | null>;
   getTracking(orderId: string): Promise<{ readonly carrier: string; readonly trackingNumber?: string } | null>;

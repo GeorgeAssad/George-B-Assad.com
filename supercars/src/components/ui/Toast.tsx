@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from "react";
+import { useI18n } from "@/i18n/use-i18n";
 import { IconCheck, IconClose } from "./icons";
 
 type Tone = "default" | "success" | "error";
@@ -18,6 +19,7 @@ export function useToast(): (t: ToastInput) => void {
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [items, setItems] = useState<ToastItem[]>([]);
   const nextId = useRef(1);
+  const { m } = useI18n();
 
   const dismiss = useCallback((id: number) => setItems((cur) => cur.filter((t) => t.id !== id)), []);
 
@@ -43,7 +45,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
               <p className="text-sm font-semibold">{t.title}</p>
               {t.description && <p className="mt-0.5 text-sm text-muted">{t.description}</p>}
             </div>
-            <button type="button" onClick={() => dismiss(t.id)} className="-m-1 rounded-full p-1 text-muted hover:text-fg" aria-label="Dismiss notification">
+            <button type="button" onClick={() => dismiss(t.id)} className="-m-1 rounded-full p-1 text-muted hover:text-fg" aria-label={m.common.dismiss}>
               <IconClose size={16} />
             </button>
           </div>

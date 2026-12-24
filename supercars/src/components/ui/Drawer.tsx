@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { useI18n } from "@/i18n/use-i18n";
 import { Dialog } from "./Dialog";
 import { IconClose } from "./icons";
 
@@ -15,12 +16,13 @@ interface DrawerProps {
 
 /** Side/bottom sheet with a sticky header and optional pinned footer. */
 export function Drawer({ open, onClose, title, side = "right", children, footer }: DrawerProps) {
+  const { m } = useI18n();
   return (
     <Dialog open={open} onClose={onClose} label={title} placement={side}>
       <div className="flex h-full max-h-[inherit] min-h-0 flex-col">
         <div className="flex items-center justify-between gap-4 px-5 pb-2 pt-4">
           <h2 className="h-display text-[1.75rem]">{title}</h2>
-          <button type="button" onClick={onClose} className="lg-icon-button -mr-2 bg-fill" aria-label={`Close ${title}`}>
+          <button type="button" onClick={onClose} className="lg-icon-button -me-2 bg-fill" aria-label={m.common.close(title)}>
             <IconClose />
           </button>
         </div>

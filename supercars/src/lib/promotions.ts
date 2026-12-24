@@ -20,6 +20,8 @@ const base = {
   endsAt: isoWithZone,
   /** Short name shown in the banner, e.g. "Flash sale". */
   label: z.string().trim().min(1).max(40).optional(),
+  /** The same name in Arabic. Without it the Arabic banner just says the discount. */
+  labelAr: z.string().trim().min(1).max(40).optional(),
 };
 
 export const promotionSchema = z
@@ -36,6 +38,7 @@ export interface PercentOffOffer {
   readonly kind: "percent-off";
   readonly percent: number;
   readonly label: string;
+  readonly labelAr?: string | undefined;
   readonly startsAt: number;
   readonly endsAt: number;
 }
@@ -64,7 +67,7 @@ function normalise(input: z.output<typeof promotionSchema>): Offer {
   const startsAt = Date.parse(input.startsAt);
   const endsAt = Date.parse(input.endsAt);
   return input.kind === "percent-off"
-    ? { id: input.id, kind: "percent-off", percent: input.percent, label: input.label ?? `${input.percent}% off`, startsAt, endsAt }
+    ? { id: input.id, kind: "percent-off", percent: input.percent, label: input.label ?? `${input.percent}% off`, labelAr: input.labelAr, startsAt, endsAt }
     : { id: input.id, kind: "free-shipping", minSubtotal: money(input.minSubtotal * 100), label: input.label ?? "Free shipping", startsAt, endsAt };
 }
 

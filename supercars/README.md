@@ -133,14 +133,23 @@ The final poster is still made by hand from the order: brand, model, year, colou
 - **Gift orders:** at checkout, "This order is a gift" adds an optional note (200 characters) and marks the packing slip "no prices". The confirmation page shows the note; public tracking only says "Gift order".
 - Shared FAQ answers live in `src/content/faq.ts`. No reviews are shown until there are real ones.
 
+## Languages
+
+Arabic (light Syrian dialect, right to left) is the main language: a first visit always opens in it. The button in the top bar switches to English and back; the choice is kept in the `sc-lang` cookie. The address of a page is the same in both.
+
+- **Words** are in `src/i18n/messages/`, English and Arabic side by side. TypeScript fails if a sentence is missing in Arabic.
+- **Pages** live in `src/app/[lang]/` and are built twice. `next.config.ts` rewrites the public address to `/ar/…` or `/en/…` by the cookie.
+- **In code:** server pages take `lang` and call `messages(lang)`; browser components call `useI18n()`. Use `ms-`/`me-`/`start-`/`end-` classes, not left and right.
+- The printed posters themselves are in English.
+
 ## Design
 
 The site uses the Liquid Glass design kit (`src/styles/liquid-glass.css`, kept verbatim) with SuperCars' own values on top (`src/app/globals.css`):
 
-- **Light by default; dark follows the device**, or the visitor's choice from the switch in the top bar (stored as `sc-theme`).
+- **Always dark** (`data-theme="dark"` on `<html>`). There is no light theme and no theme switch.
 - **One accent colour**, SuperCars red, used for the things you can act on. Prices and body text stay neutral.
 - **Glass only on floating chrome**: the header, phone action bars, toasts, drawers and the search bar on Cars. Content sits on solid white (or dark) cards.
-- **Dark wood-slat walls** (`.gallery-dark`) are where posters hang; text to read and forms sit on light surfaces.
+- **Wood-slat walls** (`.gallery-dark`) are where posters hang; text to read and forms sit on solid dark surfaces.
 - **Motion** (`src/styles/motion.css`): lights, tilt, card-to-page morph, colour sweep, sizes gliding on the real-size wall, one scroll scene, filter glide, fly-to-cart. All of it is CSS and small client components (no animation library, no video), and `prefers-reduced-motion` turns it off.
 - **Logo:** `src/config/logo.json` holds the owner's logo as lines; `components/ui/BrandLogo` draws it in the colour of the text around it (black on light, white on dark).
 - Type is the system display face (San Francisco on Apple devices, the bundled Inter elsewhere). Tektur is only used for the words on "Your own car" posters.

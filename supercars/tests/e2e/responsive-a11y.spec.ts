@@ -10,8 +10,9 @@ test.describe("responsive layout (no horizontal scrolling at any width)", () => 
     test.skip(info.project.name === "mobile", "the matrix sets its own viewports");
   });
 
-  for (const width of WIDTHS) {
-    test(`${width}px`, async ({ page }) => {
+  for (const width of WIDTHS) for (const lang of ["en", "ar"] as const) {
+    test(`${width}px ${lang}`, async ({ page, context }) => {
+      if (lang === "ar") await context.clearCookies();
       await page.setViewportSize({ width, height: width < 700 ? 800 : 900 });
       const offenders: string[] = [];
       for (const path of PAGES) {
@@ -39,9 +40,9 @@ test.describe("accessibility (axe: WCAG 2.1 A/AA)", () => {
   });
   const A11Y_PAGES = ["/", "/cars", "/your-car?car=bmw+m5", "/how-it-works", "/about", "/cars/bmw-m3-g80", "/cars/nissan-gt-r-r35", "/checkout", "/track", "/track?order=SC-100235", "/shipping", "/legal"];
 
-  for (const theme of ["dark", "light"] as const) {
-    test(`no serious or critical violations — ${theme} theme`, async ({ page }) => {
-      await page.addInitScript((t) => window.localStorage.setItem("sc-theme", t), theme);
+  for (const lang of ["en", "ar"] as const) {
+    test(`no serious or critical violations — ${lang}`, async ({ page, context }) => {
+      if (lang === "ar") await context.clearCookies(); // Arabic is what a new visitor gets
       const failures: string[] = [];
       for (const path of A11Y_PAGES) {
         await page.goto(path);

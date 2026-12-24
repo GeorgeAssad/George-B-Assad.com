@@ -1,7 +1,10 @@
+"use client";
+
 import type { SizeId } from "@/domain/catalog";
 import type { CarBrief, PosterColour } from "@/domain/poster";
 import { OwnPoster } from "@/components/posters/OwnPoster";
 import { PosterFaceImage } from "@/components/posters/PosterImage";
+import { useI18n } from "@/i18n/use-i18n";
 
 export interface HungPoster {
   readonly id: string;
@@ -31,9 +34,10 @@ export function HungPosters({ items, className = "" }: { readonly items: readonl
 
 /** The reward after ordering: the posters are hung on a dark wall and the lamp comes on. */
 export function HungWall({ items }: { readonly items: readonly HungPoster[] }) {
+  const { lang, m } = useI18n();
   if (items.length === 0) return null;
   return (
-    <div className="gallery-dark scope-dark mt-8 rounded-[var(--lg-radius-xl)] px-6 pb-8 pt-10" role="img" aria-label={`Your order on the wall: ${items.slice(0, 3).map((i) => i.name).join(", ")}`}>
+    <div className="gallery-dark scope-dark mt-8 rounded-[var(--lg-radius-xl)] px-6 pb-8 pt-10" role="img" aria-label={m.success.onWall(items.slice(0, 3).map((i) => i.name).join(lang === "ar" ? "، " : ", "))}>
       <div className="slats" aria-hidden="true" />
       <div className="glow lamp-on inset-x-[18%] top-[-30%] h-[120%]" aria-hidden="true" />
       <HungPosters items={items} />

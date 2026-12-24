@@ -6,7 +6,10 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import type { ShippingDestination } from "@/domain/customer";
 import type { Order } from "@/domain/order";
 import { LinePicture } from "@/components/posters/LinePicture";
-import { COLOUR_LABEL } from "@/domain/poster";
+import { translateIssue } from "@/i18n";
+import type { Lang } from "@/i18n/config";
+import { moneyText, sizeText } from "@/i18n/format";
+import { useI18n } from "@/i18n/use-i18n";
 import { OrderSummary } from "@/components/orders/OrderSummary";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
@@ -17,7 +20,6 @@ import { FreeShippingProgress } from "@/components/offers/FreeShippingProgress";
 import { Price } from "@/components/ui/Price";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { track } from "@/lib/analytics";
-import { formatMoney } from "@/lib/format";
 import { ORDER_ID_PATTERN } from "@/lib/ids";
 import { saveLocalOrder } from "@/lib/order-store";
 import { useCart } from "@/lib/use-cart";
@@ -27,36 +29,31 @@ import { FormField } from "@/components/ui/FormField";
 
 interface Values { name: string; email: string; phone: string; line1: string; line2: string; city: string; postalCode: string; country: string; giftNote: string }
 type Errors = Partial<Record<keyof Values, string>>;
-type Phase = { kind: "idle" } | { kind: "processing"; step: number } | { kind: "error"; message: string };
+type ErrorCode = keyof ReturnType<typeof useI18n>["m"]["checkout"]["errors"];
+type Phase = { kind: "idle" } | { kind: "processing"; step: number } | { kind: "error"; code: string };
 
 const EMPTY: Values = { name: "", email: "", phone: "", line1: "", line2: "", city: "", postalCode: "", country: "", giftNote: "" };
-const PROCESSING = ["Creating a demo payment session", "Confirming the demo payment", "Creating your order"];
-const ERROR_COPY: Record<string, string> = {
-  cart_changed: "Your cart changed while checking out. Please review it and try again.",
-  session_expired: "Your checkout session expired. Please try again.",
-  items_unavailable: "Something in your cart is no longer available. Please review your cart.",
-  rate_limited: "Too many attempts. Please wait a moment and try again.",
-  payment_unavailable: "Checkout is temporarily unavailable. Please try again shortly.",
-};
-
 const pause = (ms: number) => new Promise<void>((r) => window.setTimeout(r, ms));
 
 /** Client-side validation is UX only — the server re-validates everything and is authoritative. */
-function validate(v: Values, gift: boolean): Errors {
+function validate(v: Values, gift: boolean, lang: Lang): Errors {
   const errors: Errors = {};
+  const say = (message: string) => translateIssue(message, lang);
   if (gift) {
     const note = giftSchema.safeParse({ note: v.giftNote });
-    if (!note.success) errors.giftNote = note.error.issues[0]?.message ?? "Check the gift note";
+    if (!note.success) errors.giftNote = say(note.error.issues[0]?.message ?? "Gift note contains characters we can't print");
   }
   const customer = customerInputSchema.safeParse({ name: v.name, email: v.email, phone: v.phone });
-  if (!customer.success) for (const i of customer.error.issues) errors[i.path[0] as keyof Values] ??= i.message;
+  if (!customer.success) for (const i of customer.error.issues) errors[i.path[0] as keyof Values] ??= say(i.message);
   const address = addressSchema.safeParse({ line1: v.line1, line2: v.line2, city: v.city, postalCode: v.postalCode, country: v.country });
-  if (!address.success) for (const i of address.error.issues) errors[i.path[0] as keyof Values] ??= i.message;
+  if (!address.success) for (const i of address.error.issues) errors[i.path[0] as keyof Values] ??= say(i.message);
   return errors;
 }
 
 export function CheckoutForm({ destinations, delivery }: { destinations: readonly ShippingDestination[]; delivery: { minDays: number; maxDays: number } }) {
   const router = useRouter();
+  const { lang, m } = useI18n();
+  const t = m.checkout;
   const { items, hydrated, clear } = useCart();
   const q = useCartQuote(items, hydrated);
   const [values, setValues] = useState<Values>(EMPTY);
@@ -83,18 +80,18 @@ export function CheckoutForm({ destinations, delivery }: { destinations: readonl
   };
 
   const total = q.quote?.totals.total;
-  const errorList = useMemo(() => Object.entries(errors).filter(([, m]) => m) as [keyof Values, string][], [errors]);
+  const errorList = useMemo(() => Object.entries(errors).filter(([, message]) => message) as [keyof Values, string][], [errors]);
 
   if (!hydrated) return <div className="grid grid-cols-1 gap-10 lg:grid-cols-[1fr_26rem]" aria-busy="true"><div className="space-y-4"><Skeleton className="h-64" /><Skeleton className="h-64" /></div><Skeleton className="h-80" /></div>;
 
   if (items.length === 0 && !done) {
-    return <EmptyState icon={<IconCart size={24} />} title="Nothing to check out." message="Your cart is empty. Pick a poster first, then come back to pay." action={{ label: "Choose your car", href: "/cars" }} />;
+    return <EmptyState icon={<IconCart size={24} />} title={t.emptyTitle} message={t.emptyBody} action={{ label: m.common.header.choose, href: "/cars" }} />;
   }
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     if (phase.kind === "processing") return;
-    const found = validate(values, gift);
+    const found = validate(values, gift, lang);
     setErrors(found);
     if (Object.keys(found).length > 0) {
       window.setTimeout(() => summaryRef.current?.focus(), 0);
@@ -132,7 +129,7 @@ export function CheckoutForm({ destinations, delivery }: { destinations: readonl
     } catch (err) {
       const code = (err as { code?: string }).code ?? "unknown";
       const network = err instanceof TypeError;
-      setPhase({ kind: "error", message: network ? "We couldn't reach the server. Check your connection and try again — nothing was charged." : (ERROR_COPY[code] ?? "Something went wrong on our side. Nothing was charged. Please try again.") });
+      setPhase({ kind: "error", code: network ? "network" : code });
     }
   };
 
@@ -143,23 +140,23 @@ export function CheckoutForm({ destinations, delivery }: { destinations: readonl
       <div className="space-y-6">
         {errorList.length > 0 && (
           <div ref={summaryRef} tabIndex={-1} role="alert" className="rounded-[var(--lg-radius-md)] bg-[var(--lg-negative-soft)] p-5 outline-none">
-            <p className="font-semibold">Please fix {errorList.length === 1 ? "this field" : `these ${errorList.length} fields`}:</p>
+            <p className="font-semibold">{t.fix(errorList.length)}</p>
             <ul className="mt-2 list-inside list-disc space-y-1 text-sm">
-              {errorList.map(([k, m]) => <li key={k}><a className="underline underline-offset-4" href={`#co-${k}`}>{m}</a></li>)}
+              {errorList.map(([k, message]) => <li key={k}><a className="underline underline-offset-4" href={`#co-${k}`}>{message}</a></li>)}
             </ul>
           </div>
         )}
 
         <div className="card p-5 sm:p-6">
         <fieldset disabled={processing} className="space-y-5">
-          <legend className="mb-4 text-[1.375rem] font-semibold leading-tight tracking-[-0.02em]">Customer</legend>
-          <FormField id="co-name" label="Full name" required error={errors.name}>{(a) => <input {...a} name="name" type="text" autoComplete="name" value={values.name} onChange={set("name")} className="field" maxLength={80} />}</FormField>
+          <legend className="mb-4 text-[1.375rem] font-semibold leading-tight tracking-[-0.02em]">{t.customer}</legend>
+          <FormField id="co-name" label={t.name} required error={errors.name}>{(a) => <input {...a} name="name" type="text" autoComplete="name" value={values.name} onChange={set("name")} className="field" maxLength={80} />}</FormField>
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-            <FormField id="co-email" label="Email" required error={errors.email} hint="For your order confirmation.">{(a) => <input {...a} name="email" type="email" inputMode="email" autoComplete="email" value={values.email} onChange={set("email")} className="field" maxLength={254} />}</FormField>
+            <FormField id="co-email" label={t.email} required error={errors.email} hint={t.emailHint}>{(a) => <input {...a} name="email" type="email" dir="ltr" inputMode="email" autoComplete="email" value={values.email} onChange={set("email")} className="field" maxLength={254} />}</FormField>
             {showPhone ? (
-              <FormField id="co-phone" label="Phone (optional)" error={errors.phone} hint="Only used for delivery updates.">{(a) => <input {...a} name="phone" type="tel" inputMode="tel" autoComplete="tel" value={values.phone} onChange={set("phone")} className="field" maxLength={24} />}</FormField>
+              <FormField id="co-phone" label={t.phone} error={errors.phone} hint={t.phoneHint}>{(a) => <input {...a} name="phone" type="tel" dir="ltr" inputMode="tel" autoComplete="tel" value={values.phone} onChange={set("phone")} className="field" maxLength={24} />}</FormField>
             ) : (
-              <button type="button" onClick={() => setShowPhone(true)} className="btn btn-ghost btn-sm self-end justify-self-start">+ Add a phone for delivery updates</button>
+              <button type="button" onClick={() => setShowPhone(true)} className="btn btn-ghost btn-sm self-end justify-self-start">{t.addPhone}</button>
             )}
           </div>
         </fieldset>
@@ -167,22 +164,22 @@ export function CheckoutForm({ destinations, delivery }: { destinations: readonl
 
         <div className="card p-5 sm:p-6">
         <fieldset disabled={processing} className="space-y-5">
-          <legend className="mb-4 text-[1.375rem] font-semibold leading-tight tracking-[-0.02em]">Shipping</legend>
-          <FormField id="co-line1" label="Address" required error={errors.line1}>{(a) => <input {...a} name="line1" type="text" autoComplete="address-line1" value={values.line1} onChange={set("line1")} className="field" maxLength={100} />}</FormField>
+          <legend className="mb-4 text-[1.375rem] font-semibold leading-tight tracking-[-0.02em]">{t.shipping}</legend>
+          <FormField id="co-line1" label={t.address} required error={errors.line1}>{(a) => <input {...a} name="line1" type="text" autoComplete="address-line1" value={values.line1} onChange={set("line1")} className="field" maxLength={100} />}</FormField>
           {showLine2 ? (
-            <FormField id="co-line2" label="Apartment, suite (optional)" error={errors.line2}>{(a) => <input {...a} name="line2" type="text" autoComplete="address-line2" value={values.line2} onChange={set("line2")} className="field" maxLength={100} />}</FormField>
+            <FormField id="co-line2" label={t.line2} error={errors.line2}>{(a) => <input {...a} name="line2" type="text" autoComplete="address-line2" value={values.line2} onChange={set("line2")} className="field" maxLength={100} />}</FormField>
           ) : (
-            <button type="button" onClick={() => setShowLine2(true)} className="btn btn-ghost btn-sm">+ Add apartment or suite</button>
+            <button type="button" onClick={() => setShowLine2(true)} className="btn btn-ghost btn-sm">{t.addLine2}</button>
           )}
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-            <FormField id="co-city" label="City" required error={errors.city}>{(a) => <input {...a} name="city" type="text" autoComplete="address-level2" value={values.city} onChange={set("city")} className="field" maxLength={60} />}</FormField>
-            <FormField id="co-postalCode" label="Postal code" required error={errors.postalCode}>{(a) => <input {...a} name="postalCode" type="text" autoComplete="postal-code" value={values.postalCode} onChange={set("postalCode")} className="field" maxLength={12} />}</FormField>
+            <FormField id="co-city" label={t.city} required error={errors.city}>{(a) => <input {...a} name="city" type="text" autoComplete="address-level2" value={values.city} onChange={set("city")} className="field" maxLength={60} />}</FormField>
+            <FormField id="co-postalCode" label={t.postal} required error={errors.postalCode}>{(a) => <input {...a} name="postalCode" type="text" dir="ltr" autoComplete="postal-code" value={values.postalCode} onChange={set("postalCode")} className="field" maxLength={12} />}</FormField>
           </div>
-          <FormField id="co-country" label="Country" required error={errors.country}>
+          <FormField id="co-country" label={t.country} required error={errors.country}>
             {(a) => (
               <select {...a} name="country" autoComplete="country" value={values.country} onChange={set("country")} className="field">
-                <option value="">Select a country…</option>
-                {destinations.map((d) => <option key={d.code} value={d.code}>{d.name}</option>)}
+                <option value="">{t.selectCountry}</option>
+                {destinations.map((d) => <option key={d.code} value={d.code}>{m.countries[d.code] ?? d.name}</option>)}
               </select>
             )}
           </FormField>
@@ -191,19 +188,19 @@ export function CheckoutForm({ destinations, delivery }: { destinations: readonl
 
         <div className="card p-5 sm:p-6">
           <fieldset disabled={processing}>
-            <legend className="sr-only">Gift</legend>
+            <legend className="sr-only">{t.giftLegend}</legend>
             <label className="flex cursor-pointer items-start gap-3.5">
               <input type="checkbox" checked={gift} onChange={(e) => setGift(e.target.checked)} className="peer sr-only" />
-              <span aria-hidden="true" className="mt-0.5 flex h-[1.875rem] w-[3.125rem] flex-none items-center rounded-full bg-[var(--lg-fill-strong)] p-0.5 transition-colors peer-checked:bg-positive peer-focus-visible:outline peer-focus-visible:outline-[3px] peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[color-mix(in_srgb,var(--lg-tint)_60%,transparent)] [&>span]:transition-transform peer-checked:[&>span]:translate-x-5"><span className="size-[1.625rem] rounded-full bg-white shadow-[0_1px_3px_rgb(0_0_0/0.3)]" /></span>
+              <span aria-hidden="true" className="mt-0.5 flex h-[1.875rem] w-[3.125rem] flex-none items-center rounded-full bg-[var(--lg-fill-strong)] p-0.5 transition-colors peer-checked:bg-positive peer-focus-visible:outline peer-focus-visible:outline-[3px] peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[color-mix(in_srgb,var(--lg-tint)_60%,transparent)] [&>span]:transition-transform peer-checked:[&>span]:translate-x-5 rtl:peer-checked:[&>span]:-translate-x-5"><span className="size-[1.625rem] rounded-full bg-white shadow-[0_1px_3px_rgb(0_0_0/0.3)]" /></span>
               <span className="min-w-0">
-                <span className="flex items-center gap-2 text-[1.0625rem] font-semibold"><IconGift size={18} className="text-tint-ink" /> This order is a gift</span>
-                <span className="mt-0.5 block text-[0.875rem] text-muted">We leave the prices off the packing slip and can add a short note.</span>
+                <span className="flex items-center gap-2 text-[1.0625rem] font-semibold"><IconGift size={18} className="text-tint-ink" /> {t.giftToggle}</span>
+                <span className="mt-0.5 block text-[0.875rem] text-muted">{t.giftBody}</span>
               </span>
             </label>
             {gift && (
               <div className="mt-4">
-                <FormField id="co-giftNote" label="Gift note (optional)" error={errors.giftNote} hint={`Printed on a card in the box. ${values.giftNote.length}/${LIMITS.giftNote}`}>
-                  {(a) => <textarea {...a} name="giftNote" rows={3} maxLength={LIMITS.giftNote} value={values.giftNote} onChange={set("giftNote")} className="field min-h-24 resize-y" placeholder="Happy birthday! Your car, finally on the wall." />}
+                <FormField id="co-giftNote" label={t.giftNote} error={errors.giftNote} hint={t.giftHint(values.giftNote.length, LIMITS.giftNote)}>
+                  {(a) => <textarea {...a} name="giftNote" dir="auto" rows={3} maxLength={LIMITS.giftNote} value={values.giftNote} onChange={set("giftNote")} className="field min-h-24 resize-y" placeholder={t.giftPlaceholder} />}
                 </FormField>
               </div>
             )}
@@ -213,41 +210,41 @@ export function CheckoutForm({ destinations, delivery }: { destinations: readonl
         <section aria-labelledby="co-pay-title">
           <div className="card p-5 sm:p-6">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <h2 id="co-pay-title" className="flex items-center gap-2 text-[1.375rem] font-semibold leading-tight tracking-[-0.02em]"><IconLock size={18} className="text-subtle" /> Payment</h2>
-              <Badge tone="demo">Demo payment</Badge>
+              <h2 id="co-pay-title" className="flex items-center gap-2 text-[1.375rem] font-semibold leading-tight tracking-[-0.02em]"><IconLock size={18} className="text-subtle" /> {t.payment}</h2>
+              <Badge tone="demo">{t.demoBadge}</Badge>
             </div>
-            <p className="mt-3 text-sm text-muted">This is a prototype store. <strong className="text-fg">No card details are collected and no money moves.</strong> The button below simulates a successful payment so you can see the whole order flow. A real payment provider will handle cards on its own hosted page.</p>
+            <p className="mt-3 text-sm text-muted">{t.prototype} <strong className="text-fg">{t.noCards}</strong> {t.simulate}</p>
 
             {phase.kind === "error" && (
               <div role="alert" className="mt-5 rounded-[var(--lg-radius-sm)] bg-[var(--lg-negative-soft)] p-4 text-sm">
-                <p className="font-semibold">Checkout error</p>
-                <p className="mt-1 text-muted">{phase.message}</p>
+                <p className="font-semibold">{t.errorTitle}</p>
+                <p className="mt-1 text-muted">{t.errors[phase.code as ErrorCode] ?? t.errors.unknown}</p>
               </div>
             )}
 
             <Button type="submit" size="lg" className="mt-6 w-full" disabled={processing || !total} aria-disabled={processing || !total}>
-              {processing ? "Processing…" : <>Demo payment{total ? ` · ${formatMoney(total)}` : ""}</>}
+              {processing ? t.processing : <>{t.pay}{total ? ` · ${moneyText(total, lang)}` : ""}</>}
             </Button>
             <ul className="mt-4 grid gap-2 text-[0.875rem] text-muted sm:grid-cols-3">
               <li className="flex items-center gap-2"><IconPackage size={16} className="flex-none text-subtle" /><DeliveryEstimate minDays={delivery.minDays} maxDays={delivery.maxDays} compact /></li>
-              <li className="flex items-center gap-2"><IconShield size={16} className="flex-none text-subtle" /> Checked before it prints</li>
-              <li className="flex items-center gap-2"><IconLock size={16} className="flex-none text-subtle" /> No card data collected</li>
+              <li className="flex items-center gap-2"><IconShield size={16} className="flex-none text-subtle" /> {t.checked}</li>
+              <li className="flex items-center gap-2"><IconLock size={16} className="flex-none text-subtle" /> {t.noCardData}</li>
             </ul>
-            <p className="mt-3 text-center text-[0.8125rem] text-subtle">By continuing you agree this is a demonstration. <Link href="/terms" className="underline underline-offset-4">Terms (placeholder)</Link></p>
+            <p className="mt-3 text-center text-[0.8125rem] text-subtle">{t.agree} <Link href="/terms" className="underline underline-offset-4">{t.terms}</Link></p>
           </div>
         </section>
       </div>
 
-      <aside aria-label="Order summary" className="card p-5 sm:p-6 lg:sticky lg:top-24">
-        <h2 className="text-[1.375rem] font-semibold leading-tight tracking-[-0.02em]">Order</h2>
+      <aside aria-label={t.orderSummary} className="card p-5 sm:p-6 lg:sticky lg:top-24">
+        <h2 className="text-[1.375rem] font-semibold leading-tight tracking-[-0.02em]">{t.order}</h2>
         <ul className="mt-4 divide-y divide-line">
           {(q.quote?.lines ?? []).map((l) => (
             <li key={l.item.id} className="flex gap-3 py-4 first:pt-0">
               <div className="w-14 flex-none self-start overflow-hidden rounded-[3px] shadow-[var(--lg-edge),var(--lg-lift-1)]"><LinePicture line={{ ...l.item, car: l.item.brief }} sizes="56px" /></div>
               <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-semibold">{l.vehicleName}</p>
-                <p className="truncate text-[0.8125rem] text-muted">{COLOUR_LABEL[l.item.colour]} · {l.sizeLabel} · ×{l.item.quantity}</p>
-                {l.item.brief && <p className="truncate text-[0.8125rem] text-subtle">{l.item.brief.year} · {l.item.brief.paint}</p>}
+                <p className="truncate text-sm font-semibold"><bdi dir="ltr">{l.vehicleName}</bdi></p>
+                <p className="truncate text-[0.8125rem] text-muted">{m.common.colour[l.item.colour]} · {sizeText(l.sizeLabel, lang)} · <bdi dir="ltr">×{l.item.quantity}</bdi></p>
+                {l.item.brief && <p className="truncate text-[0.8125rem] text-subtle"><bdi dir="ltr">{l.item.brief.year} · {l.item.brief.paint}</bdi></p>}
               </div>
               <Price value={l.lineTotal} precise className="text-sm" />
             </li>
@@ -256,16 +253,16 @@ export function CheckoutForm({ destinations, delivery }: { destinations: readonl
         </ul>
         {q.quote && <FreeShippingProgress totals={q.quote.totals} className="mt-5" />}
         <div className="mt-5 border-t border-line pt-5">{q.quote ? <OrderSummary totals={q.quote.totals} /> : <Skeleton className="h-28" />}</div>
-        {q.status === "error" && <p className="mt-3 text-sm text-muted" role="alert">Couldn&apos;t load prices. <button type="button" className="underline" onClick={q.retry}>Retry</button></p>}
+        {q.status === "error" && <p className="mt-3 text-sm text-muted" role="alert">{t.pricesError} <button type="button" className="underline" onClick={q.retry}>{t.retry}</button></p>}
       </aside>
 
       {processing && (
-        <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/30 backdrop-blur-md" role="alertdialog" aria-modal="true" aria-label="Processing demo payment">
+        <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/30 backdrop-blur-md" role="alertdialog" aria-modal="true" aria-label={t.processingLabel}>
           <div className="w-[min(92vw,24rem)] rounded-[var(--lg-radius-xl)] bg-surface p-7 shadow-[var(--lg-edge),var(--lg-lift-2)]">
-            <p className="spec">Demo payment</p>
-            <h2 className="h-display mt-1 text-[1.75rem]">Processing…</h2>
+            <p className="spec">{t.demoBadge}</p>
+            <h2 className="h-display mt-1 text-[1.75rem]">{t.processing}</h2>
             <ol className="mt-6 space-y-3">
-              {PROCESSING.map((label, i) => {
+              {t.steps.map((label, i) => {
                 const step = (phase as { step: number }).step;
                 const finished = i < step;
                 const active = i === step;
@@ -277,7 +274,7 @@ export function CheckoutForm({ destinations, delivery }: { destinations: readonl
                 );
               })}
             </ol>
-            <p className="mt-6 text-[0.8125rem] text-subtle">No card data is collected. No money moves.</p>
+            <p className="mt-6 text-[0.8125rem] text-subtle">{t.noMoney}</p>
           </div>
         </div>
       )}

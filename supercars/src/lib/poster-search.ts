@@ -8,8 +8,19 @@ export interface PosterFilters {
   readonly colour: PosterColour;
 }
 
-const norm = (s: string): string =>
-  s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+/* Arabic ways of writing the brands, so the search works from an Arabic keyboard (hamza marks already removed). */
+const ARABIC_BRANDS: readonly (readonly [RegExp, string])[] = [
+  [/فيراري|فراري/g, "ferrari"], [/لا?مبو?ر[غج]يني|لامبو/g, "lamborghini"], [/بورشه?/g, "porsche"], [/بي ?ام( دبليو)?/g, "bmw"],
+  [/مرسيدس/g, "mercedes"], [/ما?كلارين/g, "mclaren"], [/بو[غج]اتي/g, "bugatti"], [/اودي/g, "audi"], [/نيسان/g, "nissan"],
+  [/تويوتا/g, "toyota"], [/فورد/g, "ford"], [/با[غج]اني/g, "pagani"], [/كو?ينيا?[غج]سي[غج]/g, "koenigsegg"], [/استون/g, "aston"], [/مارتن/g, "martin"],
+];
+
+const norm = (s: string): string => {
+  let text = s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+  text = text.replace(/[٠-٩۰-۹]/g, (d) => String(d.charCodeAt(0) & 0xf));
+  for (const [arabic, latin] of ARABIC_BRANDS) text = text.replace(arabic, latin);
+  return text.replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+};
 
 interface Searchable {
   readonly brandId: string;

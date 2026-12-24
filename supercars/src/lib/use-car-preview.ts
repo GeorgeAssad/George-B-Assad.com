@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { CarBrief } from "@/domain/poster";
+import type { PreviewErrorId } from "@/i18n/messages/shop";
 import { track } from "./analytics";
 
 /* Asks our server for a picture of the described car and waits for it. The picture belongs to one description:
@@ -13,23 +14,27 @@ type State =
   /** Pictures are switched off on this site: the layout with the words is the preview. */
   | { readonly kind: "layout" }
   | { readonly kind: "photo"; readonly src: string }
-  | { readonly kind: "error"; readonly message: string };
+  | { readonly kind: "error"; readonly reason: PreviewErrorId };
 
 interface Progress { readonly status: "pending" | "ready" | "failed"; readonly refused?: boolean }
 
 const FIRST_LOOK_MS = 6000;
 const LOOK_AGAIN_MS = 3000;
 const GIVE_UP_MS = 3 * 60_000;
-const SORRY = "The preview did not work this time. You can try again, or order without it.";
+/** Why there is no picture. The words for each are in i18n (studio.errors). */
+class PreviewError extends Error {
+  constructor(readonly reason: PreviewErrorId) { super(reason); }
+}
+const REASONS: Readonly<Record<string, PreviewErrorId>> = { previews_paused: "paused", preview_unavailable: "unavailable" };
 
 const briefKey = (b: CarBrief) => [b.brand, b.model, b.year, b.paint, b.notes ?? ""].join("|");
 
 async function post<T>(url: string, body: unknown, signal: AbortSignal): Promise<T> {
   const res = await fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body), signal });
   if (res.ok) return (await res.json()) as T;
-  if (res.status === 429) throw new Error("That is all the previews for now. You can still order, or try again later.");
-  const json = (await res.json().catch(() => null)) as { error?: { message?: string } } | null;
-  throw new Error(json?.error?.message ?? SORRY);
+  if (res.status === 429) throw new PreviewError("busy");
+  const json = (await res.json().catch(() => null)) as { error?: { code?: string } } | null;
+  throw new PreviewError(REASONS[json?.error?.code ?? ""] ?? "failed");
 }
 
 const wait = (ms: number, signal: AbortSignal) =>
@@ -52,10 +57,10 @@ async function makePicture(brief: CarBrief, signal: AbortSignal): Promise<State>
       return { status: "pending" };
     });
     if (now.status === "ready") return { kind: "photo", src: `/api/preview/image?token=${encodeURIComponent(started.token)}` };
-    if (now.status === "failed") return { kind: "error", message: now.refused ? "We could not make a picture from this description. Check the words, or order and we make it by hand." : SORRY };
+    if (now.status === "failed") return { kind: "error", reason: now.refused ? "refused" : "failed" };
     await wait(LOOK_AGAIN_MS, signal);
   }
-  return { kind: "error", message: SORRY };
+  return { kind: "error", reason: "failed" };
 }
 
 export function useCarPreview(current: CarBrief) {
@@ -73,7 +78,7 @@ export function useCarPreview(current: CarBrief) {
       setMade({ key, state: await makePicture(brief, controller.signal) });
     } catch (err) {
       if ((err as { name?: string }).name === "AbortError") return;
-      setMade({ key, state: { kind: "error", message: err instanceof TypeError ? "We could not reach the server. Check your connection and try again." : (err as Error).message } });
+      setMade({ key, state: { kind: "error", reason: err instanceof TypeError ? "network" : err instanceof PreviewError ? err.reason : "failed" } });
     }
   };
 

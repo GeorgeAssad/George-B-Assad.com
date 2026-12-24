@@ -12,6 +12,8 @@ import { useHydrated } from "@/lib/use-hydrated";
 import { toPublicOrderView } from "@/lib/public-order";
 import { orderIdSchema } from "@/lib/validation";
 import { TrackHero } from "./TrackHero";
+import { translateIssue } from "@/i18n";
+import { useI18n } from "@/i18n/use-i18n";
 import { TrackingResult } from "./TrackingResult";
 
 type State =
@@ -19,7 +21,7 @@ type State =
   | { kind: "loading" }
   | { kind: "found"; order: PublicOrderView }
   | { kind: "notfound"; id: string }
-  | { kind: "error"; message: string };
+  | { kind: "error"; reason: "busy" | "server" | "network" };
 
 const SAMPLES = ["SC-100234", "SC-100235", "SC-100236"] as const;
 
@@ -35,10 +37,12 @@ function TrackLookupInner() {
   // `?order=SC-…` links (used by the confirmation page). From the router, not window.location, so
   // client-side navigation sees the new URL.
   const searchParams = useSearchParams();
+  const { lang, m } = useI18n();
+  const t = m.track;
   const [initial] = useState(() => (searchParams.get("order") ?? "").slice(0, 20));
   const [value, setValue] = useState(initial);
   const [state, setState] = useState<State>(initial && orderIdSchema.safeParse(initial).success ? { kind: "loading" } : { kind: "idle" });
-  const [fieldError, setFieldError] = useState<string | null>(() => (initial && !orderIdSchema.safeParse(initial).success ? "Enter an order number like SC-100234" : null));
+  const [fieldError, setFieldError] = useState<string | null>(() => (initial && !orderIdSchema.safeParse(initial).success ? m.validation.orderId : null));
   const abort = useRef<AbortController | null>(null);
 
   /** Fetches and settles the result. All state updates happen after an await, never synchronously in an effect. */
@@ -52,24 +56,25 @@ function TrackLookupInner() {
         const json = (await res.json()) as { order: PublicOrderView };
         return setState({ kind: "found", order: json.order });
       }
-      if (res.status === 429) return setState({ kind: "error", message: "Too many lookups. Please wait a minute and try again." });
+      if (res.status === 429) return setState({ kind: "error", reason: "busy" });
       // Prototype: orders placed in this browser aren't known to the server, so fall back to the local demo copy.
       const local = getLocalOrder(id);
       if (local) return setState({ kind: "found", order: toPublicOrderView(local) });
       if (res.status === 404) return setState({ kind: "notfound", id });
-      setState({ kind: "error", message: "Something went wrong on our side. Please try again." });
+      setState({ kind: "error", reason: "server" });
     } catch (err) {
       if ((err as { name?: string }).name === "AbortError") return;
       const local = getLocalOrder(id);
       if (local) return setState({ kind: "found", order: toPublicOrderView(local) });
-      setState({ kind: "error", message: "We couldn't reach the server. Check your connection and try again." });
+      setState({ kind: "error", reason: "network" });
     }
   };
 
   const search = (raw: string) => {
     const parsed = orderIdSchema.safeParse(raw);
     if (!parsed.success) {
-      setFieldError(parsed.error.issues[0]?.message ?? "Enter an order number like SC-100234");
+      const issue = parsed.error.issues[0]?.message;
+      setFieldError(issue ? translateIssue(issue, lang) : m.validation.orderId);
       return;
     }
     setFieldError(null);
@@ -95,11 +100,11 @@ function TrackLookupInner() {
   return (
     <>
       <TrackHero fill={state.kind === "idle"}>
-        <form onSubmit={onSubmit} noValidate aria-label="Track an order" className="text-left">
-          <label htmlFor="track-order" className="sr-only">Order number</label>
+        <form onSubmit={onSubmit} noValidate aria-label={t.form} className="text-start">
+          <label htmlFor="track-order" className="sr-only">{t.number}</label>
           <div className="flex flex-col gap-2 rounded-[1.75rem] bg-fill p-2 sm:flex-row sm:rounded-full">
             <div className="relative flex-1">
-              <IconSearch className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-muted" size={20} />
+              <IconSearch className="pointer-events-none absolute start-4 top-1/2 -translate-y-1/2 text-muted" size={20} />
               <input
                 id="track-order"
                 type="text"
@@ -113,34 +118,34 @@ function TrackLookupInner() {
                 placeholder="SC-100234"
                 aria-invalid={fieldError ? true : undefined}
                 aria-describedby={fieldError ? "track-err" : "track-hint"}
-                className="field h-[3.125rem] !rounded-full !pl-12 text-[1.0625rem] font-semibold tracking-[0.02em]"
+                className="field h-[3.125rem] !rounded-full !ps-12 text-[1.0625rem] font-semibold tracking-[0.02em] [unicode-bidi:plaintext] rtl:text-right"
               />
             </div>
-            <Button type="submit" size="lg" disabled={state.kind === "loading"}>{state.kind === "loading" ? "Looking up…" : "Track order"}</Button>
+            <Button type="submit" size="lg" disabled={state.kind === "loading"}>{state.kind === "loading" ? t.lookingUp : t.submit}</Button>
           </div>
           <div className="mt-3 min-h-5 text-center">
-            {fieldError ? <p id="track-err" role="alert" className="text-sm font-medium text-red-text">{fieldError}</p> : <p id="track-hint" className="text-[0.8125rem] text-muted">It is in your confirmation. No account needed.</p>}
+            {fieldError ? <p id="track-err" role="alert" className="text-sm font-medium text-red-text">{fieldError}</p> : <p id="track-hint" className="text-[0.8125rem] text-muted">{t.hint}</p>}
           </div>
         </form>
         <p className="mt-4 flex flex-wrap items-center justify-center gap-2 text-sm text-muted">
-          <span className="max-sm:w-full">Try a demo order:</span>
+          <span className="max-sm:w-full">{t.tryDemo}</span>
           {SAMPLES.map((s) => (
-            <button key={s} type="button" onClick={() => { setValue(s); search(s); }} className="tap inline-flex min-h-9 items-center rounded-full bg-fill px-3 text-[0.8125rem] font-semibold text-fg hover:bg-[var(--lg-fill-strong)]">{s}</button>
+            <button key={s} type="button" onClick={() => { setValue(s); search(s); }} className="tap inline-flex min-h-9 items-center rounded-full bg-fill px-3 text-[0.8125rem] font-semibold text-fg hover:bg-[var(--lg-fill-strong)]"><bdi dir="ltr">{s}</bdi></button>
           ))}
         </p>
       </TrackHero>
 
       <div className={`container-x relative z-[1] max-w-[68rem] ${state.kind === "idle" ? "" : "pt-8 sm:pt-10"}`} aria-live="polite">
-        {state.kind === "loading" && <div aria-busy="true" role="status"><span className="sr-only">Looking up your order</span><Skeleton className="h-96" /></div>}
+        {state.kind === "loading" && <div aria-busy="true" role="status"><span className="sr-only">{t.lookingUpLong}</span><Skeleton className="h-96" /></div>}
         {state.kind === "found" && <div className="slide-in"><TrackingResult order={state.order} /></div>}
         {state.kind === "notfound" && (
-          <EmptyState icon={<IconPackage size={24} />} title="No order found." message={`We couldn't find an order numbered ${state.id}. Check the number in your confirmation, or try one of the demo orders above.`} secondary={{ label: "Choose your car", href: "/cars" }} />
+          <EmptyState icon={<IconPackage size={24} />} title={t.noneTitle} message={t.noneBody(state.id)} secondary={{ label: m.common.header.choose, href: "/cars" }} />
         )}
         {state.kind === "error" && (
           <div role="alert" className="card p-6 shadow-[inset_0_0_0_1.5px_var(--lg-negative)]">
-            <p className="font-semibold">Couldn&apos;t track that order</p>
-            <p className="mt-1 text-sm text-muted">{state.message}</p>
-            <Button variant="secondary" size="sm" className="mt-4" onClick={() => search(value)}>Try again</Button>
+            <p className="font-semibold">{t.errorTitle}</p>
+            <p className="mt-1 text-sm text-muted">{t.errors[state.reason]}</p>
+            <Button variant="secondary" size="sm" className="mt-4" onClick={() => search(value)}>{m.common.tryAgain}</Button>
           </div>
         )}
       </div>

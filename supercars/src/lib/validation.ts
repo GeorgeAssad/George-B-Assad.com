@@ -17,6 +17,9 @@ export function normalizeText(input: string): string {
 
 const text = (max: number) => z.string().max(max * 4).transform(normalizeText);
 
+/** Arabic and Persian keyboard digits (٢٠٢٤) as the Latin ones the fields below expect. */
+export const latinDigits = (value: string): string => value.replace(/[\u0660-\u0669\u06F0-\u06F9]/g, (d) => String(d.charCodeAt(0) & 0xf));
+
 export const LIMITS = {
   carBrand: 30,
   carModel: 40,
@@ -31,11 +34,11 @@ export const LIMITS = {
   giftNote: 200,
 } as const;
 
-const POSTER_CHARS = /^[\p{L}\p{M}\p{N} .,'’&/#!:+\-–·]*$/u;
+const POSTER_CHARS = /^[\p{L}\p{M}\p{N} .,'’&/#!:+\-–·،]*$/u;
 /** Free text people write to us (gift note, car notes). */
-const NOTE_CHARS = /^[\p{L}\p{M}\p{N} .,'’&/#!?:;+()\-–·"“”%]*$/u;
+const NOTE_CHARS = /^[\p{L}\p{M}\p{N} .,'’&/#!?:;+()\-–·"“”%،؛؟«»]*$/u;
 const PERSON_CHARS = /^[\p{L}\p{M} .'’-]+$/u;
-const ADDRESS_CHARS = /^[\p{L}\p{M}\p{N} .,'’#/\-–]+$/u;
+const ADDRESS_CHARS = /^[\p{L}\p{M}\p{N} .,'’#/\-–،]+$/u;
 
 const posterField = (label: string, max: number) =>
   text(max).pipe(
@@ -49,7 +52,7 @@ const posterField = (label: string, max: number) =>
 export const carBriefSchema = z.strictObject({
   brand: posterField("Brand", LIMITS.carBrand).pipe(z.string().min(2, "Enter the brand, like BMW")),
   model: posterField("Model", LIMITS.carModel).pipe(z.string().min(1, "Enter the full model name, like M5 Competition")),
-  year: text(4).pipe(z.string().regex(/^(?:18|19|20)\d{2}$/, "Enter the year, like 2021")),
+  year: text(4).transform(latinDigits).pipe(z.string().regex(/^(?:18|19|20)\d{2}$/, "Enter the year, like 2021")),
   paint: posterField("Colour", LIMITS.carPaint).pipe(z.string().min(2, "Choose or type the colour of the car")),
   notes: text(LIMITS.carNotes)
     .pipe(z.string().max(LIMITS.carNotes, `Notes must be at most ${LIMITS.carNotes} characters`).regex(NOTE_CHARS, "Notes contain characters we can't read"))
@@ -85,12 +88,12 @@ export const quoteRequestSchema = z.strictObject({
 
 export const orderIdSchema = z
   .string()
-  .transform((v) => v.trim().toUpperCase())
+  .transform((v) => latinDigits(v).trim().toUpperCase())
   .pipe(z.string().regex(ORDER_ID_PATTERN, "Enter an order number like SC-100234"));
 
 export const customerInputSchema = z.strictObject({
   name: text(LIMITS.customerName).pipe(
-    z.string().min(2, "Enter your full name").max(LIMITS.customerName).regex(PERSON_CHARS, "Name contains unsupported characters"),
+    z.string().min(2, "Enter your full name").max(LIMITS.customerName, "Name must be at most 80 characters").regex(PERSON_CHARS, "Name contains unsupported characters"),
   ),
   email: z
     .string()
@@ -101,27 +104,29 @@ export const customerInputSchema = z.strictObject({
   phone: z
     .string()
     .trim()
-    .max(24)
-    .regex(/^(?:|\+?[0-9 ()\-.]{6,20})$/, "Enter a valid phone number")
+    .max(24, "Enter a valid phone number")
+    .transform(latinDigits)
+    .pipe(z.string().regex(/^(?:|\+?[0-9 ()\-.]{6,20})$/, "Enter a valid phone number"))
     .optional()
     .transform((v) => v || undefined),
 });
 
 export const addressSchema = z.strictObject({
   line1: text(LIMITS.addressLine).pipe(
-    z.string().min(3, "Enter your street address").max(LIMITS.addressLine).regex(ADDRESS_CHARS, "Address contains unsupported characters"),
+    z.string().min(3, "Enter your street address").max(LIMITS.addressLine, "Address must be at most 100 characters").regex(ADDRESS_CHARS, "Address contains unsupported characters"),
   ),
   line2: text(LIMITS.addressLine)
-    .pipe(z.string().max(LIMITS.addressLine).regex(/^(?:|[\p{L}\p{M}\p{N} .,'’#/\-–]+)$/u, "Address contains unsupported characters"))
+    .pipe(z.string().max(LIMITS.addressLine, "Address must be at most 100 characters").regex(/^(?:|[\p{L}\p{M}\p{N} .,'’#/\-–،]+)$/u, "Address contains unsupported characters"))
     .optional()
     .transform((v) => v || undefined),
   city: text(LIMITS.city).pipe(
-    z.string().min(2, "Enter your city").max(LIMITS.city).regex(ADDRESS_CHARS, "City contains unsupported characters"),
+    z.string().min(2, "Enter your city").max(LIMITS.city, "City must be at most 60 characters").regex(ADDRESS_CHARS, "City contains unsupported characters"),
   ),
   postalCode: z
     .string()
     .trim()
-    .regex(/^[A-Za-z0-9][A-Za-z0-9 -]{1,10}[A-Za-z0-9]$/, "Enter a valid postal code"),
+    .transform(latinDigits)
+    .pipe(z.string().regex(/^[A-Za-z0-9][A-Za-z0-9 -]{1,10}[A-Za-z0-9]$/, "Enter a valid postal code")),
   // Format only. Which countries we ship to is decided by the server (see checkout-service), not the client.
   country: z.string().regex(/^[A-Z]{2}$/, "Choose a shipping country"),
 });
@@ -150,7 +155,7 @@ export const confirmRequestSchema = z.strictObject({
 export const lookupRequestSchema = z.strictObject({ orderId: orderIdSchema });
 
 export const supportRequestSchema = z.strictObject({
-  message: text(LIMITS.supportMessage).pipe(z.string().min(1, "Type a question").max(LIMITS.supportMessage)),
+  message: text(LIMITS.supportMessage).pipe(z.string().min(1, "Type a question").max(LIMITS.supportMessage, "Question must be at most 500 characters")),
 });
 
 /** Reads one preview: the signed token our server handed out when it started. */

@@ -10,7 +10,9 @@ import { filterPosters, posterFiltersFromParams, posterFiltersToParams, type Pos
 import { replaceSearch, useUrlSearch } from "@/lib/url-search-store";
 import { useFlip } from "@/lib/use-flip";
 import { ColourSwitch } from "./ColourSwitch";
-import { PosterCard, type PosterSummary } from "./PosterCard";
+import type { PosterSummary } from "@/lib/poster-summary";
+import { useI18n } from "@/i18n/use-i18n";
+import { PosterCard } from "./PosterCard";
 
 /** Cards shown on a phone before "Show all". */
 const PHONE_FIRST = 12;
@@ -26,6 +28,8 @@ export function PosterExplorer({ posters, brands }: { readonly posters: readonly
   const reset = () => set({ q: "", brand: null });
   const [showAll, setShowAll] = useState(false);
   const [swapped, setSwapped] = useState(false);
+  const { m } = useI18n();
+  const t = m.cars;
   const list = useRef<HTMLUListElement>(null);
   useFlip(list, results.map((p) => p.slug).join());
   // A search or a brand shows everything it finds; the short list is only for browsing on a phone.
@@ -43,8 +47,8 @@ export function PosterExplorer({ posters, brands }: { readonly posters: readonly
       {/* Stays at hand under the navigation while the cars scroll by. */}
       <div className="sticky top-[4.75rem] z-30 -mx-2 flex flex-col gap-2 rounded-[1.75rem] p-2 glass sm:flex-row sm:items-center">
         <form role="search" onSubmit={(e) => e.preventDefault()} className="relative flex-1">
-          <label htmlFor="car-search" className="sr-only">Search cars by brand, model or year</label>
-          <IconSearch className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-subtle" size={20} />
+          <label htmlFor="car-search" className="sr-only">{t.searchLabel}</label>
+          <IconSearch className="pointer-events-none absolute start-4 top-1/2 -translate-y-1/2 text-subtle" size={20} />
           <input
             id="car-search"
             type="search"
@@ -54,11 +58,11 @@ export function PosterExplorer({ posters, brands }: { readonly posters: readonly
             maxLength={60}
             value={filters.q}
             onChange={(e) => set({ q: e.target.value })}
-            placeholder="Brand, model or year"
-            className="field !min-h-12 !rounded-full !pl-11 !pr-12"
+            placeholder={t.placeholder}
+            className="field !min-h-12 !rounded-full !ps-11 !pe-12"
           />
           {filters.q && (
-            <button type="button" onClick={() => set({ q: "" })} className="absolute right-1.5 top-1/2 flex size-9 -translate-y-1/2 items-center justify-center rounded-full text-muted hover:bg-fill hover:text-fg" aria-label="Clear search">
+            <button type="button" onClick={() => set({ q: "" })} className="absolute end-1.5 top-1/2 flex size-9 -translate-y-1/2 items-center justify-center rounded-full text-muted hover:bg-fill hover:text-fg" aria-label={t.clear}>
               <IconClose size={18} />
             </button>
           )}
@@ -66,8 +70,8 @@ export function PosterExplorer({ posters, brands }: { readonly posters: readonly
         <ColourSwitch value={filters.colour} onChange={(colour) => { setSwapped(true); set({ colour }); }} className="self-stretch sm:self-auto" />
       </div>
 
-      <div role="group" aria-label="Manufacturer" data-qa-scroll className="no-scrollbar -mx-4 mt-4 flex gap-2 overflow-x-auto px-4 py-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
-        <FilterChip pressed={!filters.brand} onClick={() => set({ brand: null })}>All</FilterChip>
+      <div role="group" aria-label={t.brands} data-qa-scroll className="no-scrollbar -mx-4 mt-4 flex gap-2 overflow-x-auto px-4 py-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
+        <FilterChip pressed={!filters.brand} onClick={() => set({ brand: null })}>{t.all}</FilterChip>
         {brands.map((b) => (
           <FilterChip key={b.id} pressed={filters.brand === b.id} onClick={() => set({ brand: filters.brand === b.id ? null : b.id })}>{b.name}</FilterChip>
         ))}
@@ -75,9 +79,9 @@ export function PosterExplorer({ posters, brands }: { readonly posters: readonly
 
       <div className="mt-4 flex min-h-9 items-center justify-between">
         <p className="text-[0.9375rem] text-muted" role="status" aria-live="polite">
-          <span className="font-semibold text-fg tabular-nums">{results.length}</span> {results.length === 1 ? "car" : "cars"}
+          <span className="font-semibold text-fg tabular-nums">{t.count(results.length)}</span>
         </p>
-        {active && <button type="button" onClick={reset} className="rounded text-[0.8125rem] font-medium text-red-text hover:underline">Reset filters</button>}
+        {active && <button type="button" onClick={reset} className="rounded text-[0.8125rem] font-medium text-red-text hover:underline">{t.resetFilters}</button>}
       </div>
 
       <div className="mt-3">
@@ -92,12 +96,12 @@ export function PosterExplorer({ posters, brands }: { readonly posters: readonly
             </ul>
             {short && (
               <button type="button" onClick={() => setShowAll(true)} className="btn btn-lg mt-5 w-full sm:hidden">
-                Show all {results.length} cars
+                {t.showAll(results.length)}
               </button>
             )}
           </>
         ) : (
-          <EmptyState icon={<IconSearch size={24} />} title="We don't have this one yet." message="But we can make it for you, at the same price." action={{ label: "Make my own car", href: `/your-car${filters.q ? `?car=${encodeURIComponent(filters.q)}` : ""}` }} onReset={reset} resetLabel="Show all cars" />
+          <EmptyState icon={<IconSearch size={24} />} title={t.emptyTitle} message={t.emptyMessage} action={{ label: m.band.action, href: `/your-car${filters.q ? `?car=${encodeURIComponent(filters.q)}` : ""}` }} onReset={reset} resetLabel={t.showAllCars} />
         )}
       </div>
     </div>

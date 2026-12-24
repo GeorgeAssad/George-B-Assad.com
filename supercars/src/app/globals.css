@@ -7,28 +7,28 @@
 
 /* ==========================================================================
    SUPERCARS × LIQUID GLASS
-   Light by default (dark follows the OS, or the visitor's explicit choice via [data-theme]).
+   Always dark: <html data-theme="dark"> switches on the kit's dark tokens.
    One accent for the whole site: SuperCars red. Glass is used only for floating chrome
    (navigation, sticky action bars, sheets, the control card over the hero stage);
    content sits on solid surfaces.
-   These brand overrides are unlayered on purpose: they must win over the kit in both themes.
+   These brand overrides are unlayered on purpose: they must win over the kit.
    ========================================================================== */
 :root {
   /* Apple devices use San Francisco; everything else gets the bundled Inter instead of whatever the OS has. */
   --lg-font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter Variable", "Segoe UI Variable Text", "Segoe UI", Roboto, "Helvetica Neue", Helvetica, Arial, sans-serif;
   --lg-font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter Variable", "Segoe UI Variable Display", "Segoe UI", Roboto, "Helvetica Neue", Helvetica, Arial, sans-serif;
-  --lg-tint: #c80500;        /* text / links: 5.5:1 on #f5f5f7 */
+}
+/* The `[data-theme]` selector outranks the kit's own dark block, which would otherwise bring its blue tint. */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --lg-tint: #ff5a4f;        /* text / links on black */
   --lg-tint-fill: #e10600;   /* filled buttons: white label 5.0:1 */
   --lg-on-tint: #ffffff;
-  --lg-tint-soft: rgba(225, 6, 0, 0.08);
-  --lg-tint-ink: #b00400;
+  --lg-tint-soft: rgba(255, 90, 79, 0.16);
+  --lg-tint-ink: #ff7a70;
 }
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) { --lg-tint: #ff5a4f; --lg-tint-fill: #e10600; --lg-tint-soft: rgba(255, 90, 79, 0.16); --lg-tint-ink: #ff7a70; }
-}
-:root[data-theme="dark"] { --lg-tint: #ff5a4f; --lg-tint-fill: #e10600; --lg-tint-soft: rgba(255, 90, 79, 0.16); --lg-tint-ink: #ff7a70; }
 
-/* A deliberately dark area inside a light page (the product stage). Same values as the kit's dark theme. */
+/* The gallery areas (product stage, opening walls). Same values as the kit's dark theme. */
 .scope-dark {
   color-scheme: dark;
   --lg-bg: #000000; --lg-bg-elevated: #1c1c1e; --lg-surface-grouped: #1c1c1e;
@@ -44,7 +44,7 @@
   color: var(--lg-text);
 }
 
-/* Site tokens are aliases of the kit tokens, so every component follows the theme (and a dark scope). */
+/* Site tokens are aliases of the kit tokens, so every component follows them (and the gallery scope). */
 :root, .scope-dark {
   --bg: var(--lg-bg);
   --surface: var(--lg-bg-elevated);
@@ -64,15 +64,9 @@
   --ease: var(--lg-ease);
   --font-sans: var(--lg-font);
   --font-display: var(--lg-font-display);
-  --wall-a: #efeeeb;
-  --wall-b: #e3e1dc;
+  --wall-a: #2a2a2d;
+  --wall-b: #161618;
 }
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) { --wall-a: #2a2a2d; --wall-b: #161618; }
-}
-:root[data-theme="dark"], .scope-dark { --wall-a: #2a2a2d; --wall-b: #161618; }
-:root[data-theme="light"] { color-scheme: light; }
-:root[data-theme="dark"] { color-scheme: dark; }
 
 @theme inline {
   --color-bg: var(--bg);
@@ -390,7 +384,7 @@ fieldset { min-width: 0; }
 .action-bar { bottom: max(0.75rem, env(safe-area-inset-bottom)); }
 
 .skip-link {
-  position: fixed; left: 0.75rem; top: -4rem; z-index: 100;
+  position: fixed; inset-inline-start: 0.75rem; top: -4rem; z-index: 100;
   padding: 0.8rem 1.1rem; border-radius: 999px;
   background: var(--lg-tint-fill); color: var(--lg-on-tint);
   font-size: 0.875rem; font-weight: 600; text-decoration: none;
@@ -400,4 +394,21 @@ fieldset { min-width: 0; }
 .no-scrollbar { scrollbar-width: none; }
 .no-scrollbar::-webkit-scrollbar { display: none; }
 
-
+/* ---------------------------------------------------------------- Arabic ---- */
+/* Latin letters still come from Inter; Cairo draws the Arabic ones, ahead of whatever the device has. */
+:root[dir="rtl"] {
+  --lg-font: "Inter Variable", "Cairo Variable", sans-serif;
+  --lg-font-display: "Inter Variable", "Cairo Variable", sans-serif;
+}
+/* Spacing letters apart breaks joined Arabic script. Drawings (the poster's own words) are left alone. */
+:root[dir="rtl"] *:not(svg *) { letter-spacing: 0 !important; }
+/* Arabic letters hang lower and reach higher than Latin ones, so big headings need more air. */
+:root[dir="rtl"] .h-display,
+:root[dir="rtl"] .lg-display { line-height: 1.35; }
+:root[dir="rtl"] .proof strong { line-height: 1.25; }
+/* Left-to-right values (email, phone, car names) still sit on the Arabic reading side of their box. */
+:root[dir="rtl"] input[dir="ltr"] { text-align: right; }
+/* The thin lines in the phone menu start where the reading starts. */
+:root[dir="rtl"] .lg-list > * + *::before { right: 58px; left: 0; }
+:root[dir="rtl"] .dialog-right { inset: 0.75rem auto 0.75rem 0.75rem; animation-name: dialog-in-left; }
+@keyframes dialog-in-left { from { opacity: 0; transform: translateX(-28px); } to { opacity: 1; transform: none; } }

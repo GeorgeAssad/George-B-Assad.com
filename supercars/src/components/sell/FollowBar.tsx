@@ -12,7 +12,7 @@ export function FollowBar({ target, children, orBelow = false }: { target: strin
   if (!show) return null;
   return (
     <div className="action-bar glass page-enter fixed inset-x-3 z-40 rounded-[1.75rem] p-2 shadow-[var(--lg-rim),var(--lg-edge),var(--lg-lift-2)] lg:hidden">
-      <div className="mx-auto flex max-w-xl items-center gap-3 pl-2">{children}</div>
+      <div className="mx-auto flex max-w-xl items-center gap-3 ps-2">{children}</div>
     </div>
   );
 }

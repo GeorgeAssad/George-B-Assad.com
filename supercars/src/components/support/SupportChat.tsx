@@ -5,17 +5,17 @@ import type { SupportAnswer } from "@/domain/support";
 import { Badge } from "@/components/ui/Badge";
 import { Dialog } from "@/components/ui/Dialog";
 import { IconArrow, IconClose } from "@/components/ui/icons";
+import { useI18n } from "@/i18n/use-i18n";
 import { closeSupportChat, useSupportChatOpen } from "@/lib/ui-store";
 import { LIMITS } from "@/lib/validation";
 
 interface Message { readonly id: number; readonly role: "customer" | "assistant"; readonly text: string }
 
-const GREETING: Message = { id: 0, role: "assistant", text: "Hi! I'm the SuperCars demo assistant. I can answer questions about prices, sizes, delivery and order status — using demo data only." };
-const START_SUGGESTIONS = ["How much does a poster cost?", "How long is delivery?", "What sizes are available?", "Where is order SC-100234?"];
-
 function ChatBody() {
-  const [messages, setMessages] = useState<Message[]>([GREETING]);
-  const [suggestions, setSuggestions] = useState<readonly string[]>(START_SUGGESTIONS);
+  const { m } = useI18n();
+  const t = m.chat;
+  const [messages, setMessages] = useState<Message[]>(() => [{ id: 0, role: "assistant", text: t.greeting }]);
+  const [suggestions, setSuggestions] = useState<readonly string[]>(t.start);
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const nextId = useRef(1);
@@ -29,7 +29,7 @@ function ChatBody() {
   const send = async (raw: string) => {
     const message = raw.trim().slice(0, LIMITS.supportMessage);
     if (!message || busy) return;
-    setMessages((m) => [...m, { id: nextId.current++, role: "customer", text: message }]);
+    setMessages((list) => [...list, { id: nextId.current++, role: "customer", text: message }]);
     setText("");
     setSuggestions([]);
     setBusy(true);
@@ -38,11 +38,11 @@ function ChatBody() {
       if (res.status === 429) throw new Error("rate");
       if (!res.ok) throw new Error("fail");
       const answer = (await res.json()) as SupportAnswer;
-      setMessages((m) => [...m, { id: nextId.current++, role: "assistant", text: answer.text }]);
+      setMessages((list) => [...list, { id: nextId.current++, role: "assistant", text: answer.text }]);
       setSuggestions(answer.suggestions);
     } catch (err) {
       const rate = err instanceof Error && err.message === "rate";
-      setMessages((m) => [...m, { id: nextId.current++, role: "assistant", text: rate ? "You're sending messages quickly — give me a moment, then try again." : "Sorry, I couldn't reach support just now. Please try again." }]);
+      setMessages((list) => [...list, { id: nextId.current++, role: "assistant", text: rate ? t.rate : t.failed }]);
     } finally {
       setBusy(false);
     }
@@ -57,34 +57,34 @@ function ChatBody() {
     <div className="flex h-full min-h-0 flex-col">
       <div className="flex items-start justify-between gap-4 px-5 pb-3 pt-5">
         <div>
-          <h2 className="h-display text-[1.75rem]">Support</h2>
-          <Badge tone="demo" className="mt-2">Demo assistant</Badge>
+          <h2 className="h-display text-[1.75rem]">{t.title}</h2>
+          <Badge tone="demo" className="mt-2">{t.badge}</Badge>
         </div>
-        <button type="button" onClick={closeSupportChat} className="lg-icon-button bg-fill" aria-label="Close support chat"><IconClose size={18} /></button>
+        <button type="button" onClick={closeSupportChat} className="lg-icon-button bg-fill" aria-label={t.close}><IconClose size={18} /></button>
       </div>
 
-      <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-5 py-4" role="log" aria-label="Conversation" aria-live="polite">
-        {messages.map((m) => (
-          <div key={m.id} className={`flex ${m.role === "customer" ? "justify-end" : "justify-start"}`}>
-            <p className={`max-w-[85%] whitespace-pre-wrap break-words rounded-[1.25rem] px-4 py-2.5 text-[0.9375rem] leading-snug ${m.role === "customer" ? "rounded-br-md bg-red text-on-red" : "rounded-bl-md bg-fill"}`}>{m.text}</p>
+      <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-5 py-4" role="log" aria-label={t.log} aria-live="polite">
+        {messages.map((message) => (
+          <div key={message.id} className={`flex ${message.role === "customer" ? "justify-end" : "justify-start"}`}>
+            <p dir="auto" className={`max-w-[85%] whitespace-pre-wrap break-words rounded-[1.25rem] px-4 py-2.5 text-[0.9375rem] leading-snug ${message.role === "customer" ? "rounded-ee-md bg-red text-on-red" : "rounded-es-md bg-fill"}`}>{message.text}</p>
           </div>
         ))}
-        {busy && <div className="flex justify-start" aria-label="Assistant is typing"><p className="flex gap-1 rounded-[1.25rem] rounded-bl-md bg-fill px-4 py-3.5"><span className="size-1.5 animate-pulse rounded-full bg-muted" /><span className="size-1.5 animate-pulse rounded-full bg-muted [animation-delay:150ms]" /><span className="size-1.5 animate-pulse rounded-full bg-muted [animation-delay:300ms]" /></p></div>}
+        {busy && <div className="flex justify-start" aria-label={t.typing}><p className="flex gap-1 rounded-[1.25rem] rounded-es-md bg-fill px-4 py-3.5"><span className="size-1.5 animate-pulse rounded-full bg-muted" /><span className="size-1.5 animate-pulse rounded-full bg-muted [animation-delay:150ms]" /><span className="size-1.5 animate-pulse rounded-full bg-muted [animation-delay:300ms]" /></p></div>}
         <div ref={endRef} />
       </div>
 
       <div className="safe-bottom border-t border-line px-5 pt-3">
         {suggestions.length > 0 && (
-          <ul className="mb-3 flex flex-wrap gap-2" aria-label="Suggested questions">
+          <ul className="mb-3 flex flex-wrap gap-2" aria-label={t.suggested}>
             {suggestions.map((s) => <li key={s}><button type="button" onClick={() => void send(s)} className="rounded-full bg-fill px-3 py-1.5 text-[0.8125rem] font-medium text-fg hover:bg-[var(--lg-fill-strong)]">{s}</button></li>)}
           </ul>
         )}
         <form onSubmit={onSubmit} className="flex gap-2">
-          <label htmlFor={inputId} className="sr-only">Your message</label>
-          <input id={inputId} value={text} onChange={(e) => setText(e.target.value)} maxLength={LIMITS.supportMessage} autoComplete="off" placeholder="Ask about prices, sizes, delivery…" className="field h-12 flex-1 rounded-full" />
-          <button type="submit" disabled={busy || !text.trim()} className="btn btn-primary !min-h-12 !px-4" aria-label="Send message"><IconArrow size={18} /></button>
+          <label htmlFor={inputId} className="sr-only">{t.your}</label>
+          <input id={inputId} dir="auto" value={text} onChange={(e) => setText(e.target.value)} maxLength={LIMITS.supportMessage} autoComplete="off" placeholder={t.placeholder} className="field h-12 flex-1 rounded-full" />
+          <button type="submit" disabled={busy || !text.trim()} className="btn btn-primary !min-h-12 !px-4" aria-label={t.send}><IconArrow size={18} /></button>
         </form>
-        <p className="pb-1 pt-2 text-center text-xs text-subtle">Demo assistant · answers come from local demo data, not live policies.</p>
+        <p className="pb-1 pt-2 text-center text-xs text-subtle">{t.footnote}</p>
       </div>
     </div>
   );
@@ -92,8 +92,9 @@ function ChatBody() {
 
 export function SupportChat() {
   const open = useSupportChatOpen();
+  const { m } = useI18n();
   return (
-    <Dialog open={open} onClose={closeSupportChat} label="Customer support chat" placement="right">
+    <Dialog open={open} onClose={closeSupportChat} label={m.chat.dialog} placement="right">
       <ChatBody />
     </Dialog>
   );

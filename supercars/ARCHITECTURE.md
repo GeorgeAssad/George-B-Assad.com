@@ -34,7 +34,7 @@ Today the middle stages are simulated behind interfaces so the customer experien
 Rules enforced by tooling, not convention:
 
 - **ESLint** forbids `src/app` and `src/components` from importing `@/data/*`, and forbids client code (`components`, `lib`) from importing `@/server/services` or `@/config/env`.
-- **`npm run audit:code`** fails on `innerHTML`, `eval`, `document.write`, `javascript:` URLs, `window.open`, location assignment, unexpected `process.env` reads, client components importing server modules, and `target="_blank"` without `rel="noopener"`. `dangerouslySetInnerHTML` is allowed in exactly one file (a constant theme bootstrap string).
+- **`npm run audit:code`** fails on `innerHTML`, `eval`, `document.write`, `javascript:` URLs, `window.open`, location assignment, unexpected `process.env` reads, client components importing server modules, and `target="_blank"` without `rel="noopener"`. `dangerouslySetInnerHTML` is not allowed anywhere.
 - **Unit tests** keep `public/_headers` in sync with the security-header source of truth.
 
 ## 3. Data architecture
@@ -129,7 +129,7 @@ Future real payment flow: `createCheckoutSession` returns a hosted-checkout URL;
 - **Design system:** the Liquid Glass kit is imported verbatim (`src/styles/liquid-glass.css`) into Tailwind's components layer; `src/app/globals.css` sets the brand values on top and the site's own small set of classes (`.container-x`, `.h-display` with `.h-hero/.h-page/.h-section`, `.lead`, `.spec`, `.card`, `.btn*`, `.field`, `.glass`, `.proof`, `.icon-tile`, `.ticks`); `src/styles/motion.css` holds the dark gallery wall (`.gallery-dark.scope-dark`), boards, lights and every animation. The site tokens (`--bg`, `--surface`, `--fg`, `--red`, …) are declared on `:root` and `.scope-dark`, so components follow the theme and a local dark scope.
 - Server Components by default; client components only for the product page, the own-car page, cart, search/filter, checkout, tracking, chat, dialogs.
 - **State:** cart is an external store (`useSyncExternalStore`) with zod-validated localStorage; dialogs use native `<dialog>` (focus trap, Esc, inert background); the car filters use the URL query string as the single source of truth.
-- **Accessibility:** semantic landmarks, skip link, visible focus ring, real radio inputs for selectable cards, labelled inputs with `aria-invalid`/`aria-describedby`, error summaries with focus management, `prefers-reduced-motion` honoured, axe (WCAG 2.1 A/AA) clean in dark and light themes.
+- **Accessibility:** semantic landmarks, skip link, visible focus ring, real radio inputs for selectable cards, labelled inputs with `aria-invalid`/`aria-describedby`, error summaries with focus management, `prefers-reduced-motion` honoured, axe (WCAG 2.1 A/AA) clean in Arabic (right to left) and English. The site is always dark.
 - **Performance:** pre-rendered pages, code-split dialogs, self-hosted variable fonts, pre-generated AVIF/WebP poster pictures with explicit dimensions (only the first ones are eager), entrance effects that move but never start invisible, immutable caching for fingerprinted assets.
 - **Admin:** no admin UI is included. Future admin should be a separate route group/app with its own auth; it must not import from `components/*` and public components must never import admin code.
 

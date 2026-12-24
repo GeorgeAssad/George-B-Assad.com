@@ -1,23 +1,12 @@
+"use client";
+
 import Link from "next/link";
 import { ViewTransition } from "react";
-import type { Money } from "@/domain/money";
-import type { PosterColour, ReadyPoster } from "@/domain/poster";
+import type { PosterColour } from "@/domain/poster";
 import { OfferPrice } from "@/components/offers/OfferPrice";
+import { useI18n } from "@/i18n/use-i18n";
+import type { PosterSummary } from "@/lib/poster-summary";
 import { PosterCardImage } from "./PosterImage";
-
-/** What a card needs (kept small: the list of cards is sent to the browser). */
-export type PosterSummary = Pick<ReadyPoster, "slug" | "brandId" | "brandName" | "title" | "model" | "year"> & { readonly power: string; readonly from: Money };
-
-export const toSummary = (p: ReadyPoster, from: Money): PosterSummary => ({
-  slug: p.slug,
-  brandId: p.brandId,
-  brandName: p.brandName,
-  title: p.title,
-  model: p.model,
-  year: p.year,
-  power: p.lines.find((l) => l.endsWith(" HP")) ?? "",
-  from,
-});
 
 /**
  * One ready-made poster. The whole card is the link, and its picture grows into the product page's picture
@@ -31,11 +20,12 @@ export function PosterCard({ poster, colour = "black", priority = false, swapped
   readonly swapped?: boolean;
   readonly sizes: string;
 }) {
+  const { m } = useI18n();
   return (
     <Link
       href={`/cars/${poster.slug}${colour === "white" ? "?color=white" : ""}`}
       prefetch={false}
-      aria-label={`${poster.title} poster, ${poster.year}`}
+      aria-label={m.common.poster.card(poster.title, poster.year)}
       className="group card card-lift block h-full overflow-hidden text-fg no-underline"
     >
       <ViewTransition name={`poster-${poster.slug}`} share="poster-morph" default="none">
@@ -46,10 +36,10 @@ export function PosterCard({ poster, colour = "black", priority = false, swapped
         </div>
       </ViewTransition>
       <div className="px-3.5 pb-3.5 pt-3 sm:px-4 sm:pb-4">
-        <p className="spec">{poster.brandName}</p>
-        <p className="mt-0.5 truncate text-[0.9375rem] font-semibold leading-snug tracking-[-0.02em] sm:text-[1.0625rem]">{poster.model}</p>
-        <p className="spec mt-1 tabular-nums">{poster.year} · {poster.power}</p>
-        <p className="mt-2 text-[0.9375rem]"><OfferPrice value={poster.from} prefix="From" /></p>
+        <p className="spec"><bdi dir="ltr">{poster.brandName}</bdi></p>
+        <p className="mt-0.5 truncate text-[0.9375rem] font-semibold leading-snug tracking-[-0.02em] sm:text-[1.0625rem]"><bdi dir="ltr">{poster.model}</bdi></p>
+        <p className="spec mt-1 tabular-nums"><bdi dir="ltr">{poster.year} · {poster.power}</bdi></p>
+        <p className="mt-2 text-[0.9375rem]"><OfferPrice value={poster.from} prefix={m.common.price.from} /></p>
       </div>
     </Link>
   );

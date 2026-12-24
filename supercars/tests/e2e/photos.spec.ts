@@ -28,20 +28,12 @@ test("home: the three posters on the opening wall load and stay inside the scree
   await shot(page, "photo-home-hero", info.project.name);
 });
 
-test("home: the page is light, and the gallery at the top is its one deliberately dark area", async ({ page }) => {
-  await page.addInitScript(() => window.localStorage.setItem("sc-theme", "light"));
-  await page.goto("/");
-  await expect(page.locator("body")).toHaveCSS("background-color", "rgb(245, 245, 247)");
-  const gallery = page.locator("main .gallery-dark.under-header, main .under-header .gallery-dark").first();
-  await expect(gallery).toHaveCSS("color-scheme", "dark");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveCSS("color", "rgb(245, 245, 247)"); // light text on the dark wall
-});
-
-test("home: the dark theme turns the whole page dark", async ({ page }) => {
-  await page.addInitScript(() => window.localStorage.setItem("sc-theme", "dark"));
+test("home: always dark, also on a device that asks for light", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "light" });
   await page.goto("/");
   await expect(page.locator("body")).toHaveCSS("background-color", "rgb(0, 0, 0)");
   await expect(page.getByRole("heading", { level: 1 })).toHaveCSS("color", "rgb(245, 245, 247)");
+  await expect(page.getByRole("button", { name: /theme|light|dark/i })).toHaveCount(0);
 });
 
 test("home: all 32 posters in the row, and their pictures load", async ({ page }, info) => {

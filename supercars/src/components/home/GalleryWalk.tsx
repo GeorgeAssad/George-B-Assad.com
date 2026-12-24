@@ -5,12 +5,7 @@ import Link from "next/link";
 import { POSTER_VIEWS, type PosterColour, type PosterView } from "@/domain/poster";
 import { PosterViewImage } from "@/components/posters/PosterImage";
 import { Button } from "@/components/ui/Button";
-
-const STEPS: Record<PosterView, { title: string; body: string }> = {
-  front: { title: "Straight on.", body: "Your car, its name, engine, power and top speed, with its country's flag." },
-  side: { title: "Come closer.", body: "Printed on a 7 mm board with a solid edge. It stands off the wall like a piece, not a sheet of paper." },
-  room: { title: "Now in your room.", body: "Dark or bright, it takes over the wall. Pick black or white to match yours." },
-};
+import { useI18n } from "@/i18n/use-i18n";
 
 /**
  * The one scroll-linked scene: the picture stays in place and changes as you read on.
@@ -18,6 +13,8 @@ const STEPS: Record<PosterView, { title: string; body: string }> = {
  */
 export function GalleryWalk({ slug, title, colour }: { readonly slug: string; readonly title: string; readonly colour: PosterColour }) {
   const [on, setOn] = useState<PosterView>("front");
+  const { m } = useI18n();
+  const t = m.home;
   const steps = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -38,13 +35,13 @@ export function GalleryWalk({ slug, title, colour }: { readonly slug: string; re
 
   return (
     <section aria-labelledby="walk-title" className="container-x section-t pb-6">
-      <h2 id="walk-title" className="h-display h-section text-center lg:text-left">Walk up to it.</h2>
+      <h2 id="walk-title" className="h-display h-section text-center lg:text-start">{t.walkTitle}</h2>
       <div className="walk mt-6">
         <div className="walk-stage">
           <div className="walk-frame">
             {POSTER_VIEWS.map((v) => (
               <div key={v} className="walk-shot" data-on={v === on ? "" : undefined} aria-hidden={v === on ? undefined : true}>
-                <PosterViewImage slug={slug} colour={colour} view={v} alt={`${title} poster: ${STEPS[v].title.replace(/\.$/, "").toLowerCase()}`} sizes="(min-width:1024px) 640px, 92vw" />
+                <PosterViewImage slug={slug} colour={colour} view={v} alt={t.walkAlt(title, t.walk[v].title)} sizes="(min-width:1024px) 640px, 92vw" />
               </div>
             ))}
           </div>
@@ -52,14 +49,14 @@ export function GalleryWalk({ slug, title, colour }: { readonly slug: string; re
         <div ref={steps}>
           {POSTER_VIEWS.map((v) => (
             <div key={v} data-view={v} data-on={v === on ? "" : undefined} className="walk-step">
-              <div className="text-center lg:text-left">
-                <h3 className="h-display text-[1.75rem] sm:text-[2.25rem]">{STEPS[v].title}</h3>
-                <p className="lead mx-auto mt-3 max-w-[34ch] lg:mx-0">{STEPS[v].body}</p>
+              <div className="text-center lg:text-start">
+                <h3 className="h-display text-[1.75rem] sm:text-[2.25rem]">{t.walk[v].title}</h3>
+                <p className="lead mx-auto mt-3 max-w-[34ch] lg:mx-0">{t.walk[v].body}</p>
                 {v === "room" && (
                   <div className="mt-6">
-                    <Button href={`/cars/${slug}`} variant="secondary">See the {title}</Button>
+                    <Button href={`/cars/${slug}`} variant="secondary">{t.see(title)}</Button>
                     <p className="mt-3 text-[0.8125rem] text-subtle">
-                      <Link href={`/cars/${slug}?color=white`} prefetch={false} className="underline underline-offset-4">Or see it in white</Link>
+                      <Link href={`/cars/${slug}?color=white`} prefetch={false} className="underline underline-offset-4">{t.orWhite}</Link>
                     </p>
                   </div>
                 )}

@@ -5,15 +5,18 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import type { PosterSize, ProductVariant, SizeId } from "@/domain/catalog";
 import type { Money } from "@/domain/money";
-import { briefTitle, COLOUR_LABEL, type CarBrief, type PosterColour } from "@/domain/poster";
+import { briefTitle, type CarBrief, type PosterColour } from "@/domain/poster";
 import { DeliveryEstimate } from "@/components/offers/DeliveryEstimate";
 import { OfferPrice } from "@/components/offers/OfferPrice";
 import { ColourSwitch } from "@/components/posters/ColourSwitch";
 import { OwnPoster } from "@/components/posters/OwnPoster";
 import { PosterCardImage } from "@/components/posters/PosterImage";
-import type { PosterSummary } from "@/components/posters/PosterCard";
+import type { PosterSummary } from "@/lib/poster-summary";
 import { SizePicker } from "@/components/posters/SizePicker";
 import { TrustPoints } from "@/components/sell/TrustPoints";
+import { translateIssue } from "@/i18n";
+import { moneyText, sizeText } from "@/i18n/format";
+import { useI18n } from "@/i18n/use-i18n";
 import { Button } from "@/components/ui/Button";
 import { FormField } from "@/components/ui/FormField";
 import { IconArrow, IconCart, IconCheck, IconFrame, IconPackage } from "@/components/ui/icons";
@@ -22,7 +25,6 @@ import { OWN_CAR_PRODUCT_ID } from "@/config/catalog";
 import { track } from "@/lib/analytics";
 import { BRAND_NAMES, PAINTS, splitCarName } from "@/lib/car-words";
 import { cartActions, getSnapshot } from "@/lib/cart-store";
-import { formatMoney } from "@/lib/format";
 import { filterPosters } from "@/lib/poster-search";
 import { offerPrice } from "@/lib/promotions";
 import { openCartDrawer } from "@/lib/ui-store";
@@ -72,6 +74,8 @@ function Studio({ posters, sizes, variants, delivery, shippingFlat, start }: Stu
   const stage = useRef<HTMLDivElement>(null);
   const form = useRef<HTMLFormElement>(null);
   const toast = useToast();
+  const { lang, m } = useI18n();
+  const t = m.studio;
   const { discount, freeShipping } = useOffers();
   const { state: preview, start: makePreview, outdated } = useCarPreview(words);
 
@@ -79,7 +83,7 @@ function Studio({ posters, sizes, variants, delivery, shippingFlat, start }: Stu
   const size = sizes.find((s) => s.id === sizeId) ?? sizes[0]!;
   const price = offerPrice(variant.price, discount);
   const shipping = freeShipping && price.amount >= freeShipping.minSubtotal.amount ? 0 : shippingFlat.amount;
-  const title = words.brand || words.model ? briefTitle(words) : "Your car";
+  const title = words.brand || words.model ? briefTitle(words) : t.yourCar;
 
   // Maybe the car is already on the wall: then it is finished, and quicker to buy.
   const ready = useMemo(() => {
@@ -102,7 +106,7 @@ function Studio({ posters, sizes, variants, delivery, shippingFlat, start }: Stu
       return notes ? { ...rest, notes } : rest;
     }
     const next: Partial<Words> = {};
-    for (const i of parsed.error.issues) next[i.path[0] as keyof Words] ??= i.message;
+    for (const i of parsed.error.issues) next[i.path[0] as keyof Words] ??= translateIssue(i.message, lang);
     setErrors(next);
     form.current?.querySelector<HTMLElement>(`#car-${Object.keys(words).find((k) => next[k as keyof Words])}`)?.focus();
     return null;
@@ -128,7 +132,7 @@ function Studio({ posters, sizes, variants, delivery, shippingFlat, start }: Stu
       cartActions.add({ ...line, quantity: 1 });
       track("add_to_cart", { product: "own-car", colour, sizeId, quantity: 1 });
     }
-    toast({ title: inCart ? "Poster updated" : "Added to cart", description: `${briefTitle(brief)} · ${COLOUR_LABEL[colour]} · ${size.label}`, tone: "success" });
+    toast({ title: inCart ? t.updated : m.product.added, description: `${briefTitle(brief)} · ${m.common.colour[colour]} · ${sizeText(size.label, lang)}`, tone: "success" });
     openCartDrawer();
   };
 
@@ -144,52 +148,54 @@ function Studio({ posters, sizes, variants, delivery, shippingFlat, start }: Stu
           <div className="glow lights-on inset-x-[10%] inset-y-[2%]" aria-hidden="true" />
           <div className="flex h-[min(58svh,24rem)] items-center lg:h-[min(54svh,32rem)]">
             <div className="own-board board" style={{ height: `${55 + size.heightCm * 0.643}%`, aspectRatio: `${size.widthCm} / ${size.heightCm}` }}>
-              <OwnPoster car={words} colour={colour} sizeId={sizeId} busy={busy} photo={preview.kind === "photo" ? preview.src : undefined} label={`Your poster: ${title}${words.year ? `, ${words.year}` : ""}`} />
+              <OwnPoster car={words} colour={colour} sizeId={sizeId} busy={busy} photo={preview.kind === "photo" ? preview.src : undefined} label={t.posterLabel(title, words.year, m.common.background(colour))} />
             </div>
           </div>
           <div className="mt-6 min-h-[3.75rem] max-w-[26rem] text-center text-[0.9375rem] leading-snug" role="status" aria-live="polite">
-            {busy && <p><strong className="font-semibold">Making the picture of your car…</strong><br /><span className="text-muted">This takes about half a minute.</span></p>}
-            {preview.kind === "photo" && <p><strong className="font-semibold">This is your car on the poster.</strong><br /><span className="text-muted">A quick preview. We make the final one in full print quality.</span></p>}
-            {preview.kind === "layout" && <p><strong className="font-semibold">Your words are in place.</strong><br /><span className="text-muted">Pictures of the car are not switched on in this demo yet, so it stays behind the glass.</span></p>}
-            {preview.kind === "error" && <p className="font-medium">{preview.message}</p>}
-            {preview.kind === "idle" && <p className="text-muted">{outdated ? "You changed the details. Make a new preview to see them." : "Type your car and watch the poster change. The figures are added by us."}</p>}
+            {busy && <p><strong className="font-semibold">{t.busyTitle}</strong><br /><span className="text-muted">{t.busyBody}</span></p>}
+            {preview.kind === "photo" && <p><strong className="font-semibold">{t.photoTitle}</strong><br /><span className="text-muted">{t.photoBody}</span></p>}
+            {preview.kind === "layout" && <p><strong className="font-semibold">{t.layoutTitle}</strong><br /><span className="text-muted">{t.layoutBody}</span></p>}
+            {preview.kind === "error" && <p className="font-medium">{t.errors[preview.reason]}</p>}
+            {preview.kind === "idle" && <p className="text-muted">{outdated ? t.outdated : t.idle}</p>}
           </div>
         </div>
       </div>
 
       {/* The questions */}
-      <form ref={form} noValidate onSubmit={(e) => { e.preventDefault(); add(); }} aria-label="Your car" className="card p-5 sm:p-7">
-        <h2 className="text-[1.375rem] font-semibold leading-tight tracking-[-0.02em]">Which car is it?</h2>
+      <form ref={form} noValidate onSubmit={(e) => { e.preventDefault(); add(); }} aria-label={t.yourCar} className="card p-5 sm:p-7">
+        <h2 className="text-[1.375rem] font-semibold leading-tight tracking-[-0.02em]">{t.which}</h2>
+        {t.latinHint && <p className="mt-1.5 text-[0.875rem] text-muted">{t.latinHint}</p>}
         <div className="mt-4 grid gap-x-4 gap-y-4 sm:grid-cols-[1fr_1.4fr]">
-          <FormField id="car-brand" label="Brand" required error={errors.brand}>
-            {(aria) => <><input {...aria} {...input("brand")} list="car-brands" autoComplete="off" maxLength={LIMITS.carBrand} placeholder="BMW" /><datalist id="car-brands">{BRAND_NAMES.map((b) => <option key={b} value={b} />)}</datalist></>}
+          <FormField id="car-brand" label={t.brand} required error={errors.brand}>
+            {(aria) => <><input {...aria} {...input("brand")} list="car-brands" dir="ltr" autoComplete="off" maxLength={LIMITS.carBrand} placeholder="BMW" /><datalist id="car-brands">{BRAND_NAMES.map((b) => <option key={b} value={b} />)}</datalist></>}
           </FormField>
-          <FormField id="car-model" label="Full model name" required error={errors.model}>
-            {(aria) => <input {...aria} {...input("model")} autoComplete="off" maxLength={LIMITS.carModel} placeholder="M5 Competition Touring" />}
+          <FormField id="car-model" label={t.model} required error={errors.model}>
+            {(aria) => <input {...aria} {...input("model")} dir="ltr" autoComplete="off" maxLength={LIMITS.carModel} placeholder="M5 Competition Touring" />}
           </FormField>
         </div>
 
         {ready && (
-          <Link href={`/cars/${ready.slug}${colour === "white" ? "?color=white" : ""}`} className="page-enter mt-4 flex items-center gap-3 rounded-[var(--lg-radius-sm)] bg-tint-soft p-2.5 pr-4 text-fg no-underline">
+          <Link href={`/cars/${ready.slug}${colour === "white" ? "?color=white" : ""}`} className="page-enter mt-4 flex items-center gap-3 rounded-[var(--lg-radius-sm)] bg-tint-soft p-2.5 pe-4 text-fg no-underline">
             <span className="w-12 flex-none overflow-hidden rounded-[4px]"><PosterCardImage slug={ready.slug} colour={colour} alt="" sizes="48px" /></span>
-            <span className="min-w-0 flex-1 text-[0.9375rem] leading-snug"><strong className="font-semibold">Is it this one? It is ready to order.</strong><span className="block truncate text-muted">{ready.title}, {ready.year}</span></span>
+            <span className="min-w-0 flex-1 text-[0.9375rem] leading-snug"><strong className="font-semibold">{t.isItThis}</strong><span className="block truncate text-muted"><bdi dir="ltr">{ready.title}, {ready.year}</bdi></span></span>
             <IconArrow size={18} className="flex-none text-tint-ink" />
           </Link>
         )}
 
         <div className="mt-4 grid gap-x-4 gap-y-4 sm:grid-cols-[1fr_1.4fr]">
-          <FormField id="car-year" label="Year" required error={errors.year}>
-            {(aria) => <input {...aria} {...input("year")} inputMode="numeric" autoComplete="off" maxLength={4} placeholder="2024" />}
+          <FormField id="car-year" label={t.year} required error={errors.year}>
+            {(aria) => <input {...aria} {...input("year")} dir="ltr" inputMode="numeric" autoComplete="off" maxLength={4} placeholder="2024" />}
           </FormField>
-          <FormField id="car-paint" label="Colour of the car" required error={errors.paint}>
-            {(aria) => <input {...aria} {...input("paint")} autoComplete="off" maxLength={LIMITS.carPaint} placeholder="Red, or the exact name" />}
+          <FormField id="car-paint" label={t.paint} required error={errors.paint}>
+            {(aria) => <input {...aria} {...input("paint")} dir="auto" autoComplete="off" maxLength={LIMITS.carPaint} placeholder={t.paintPlaceholder} />}
           </FormField>
         </div>
-        <div role="group" aria-label="Common colours" className="mt-3 flex flex-wrap gap-2">
+        <div role="group" aria-label={t.common} className="mt-3 flex flex-wrap gap-2">
           {PAINTS.map((p) => {
-            const on = words.paint.trim().toLowerCase() === p.name.toLowerCase();
+            const name = t.paints[p.name as keyof typeof t.paints] ?? p.name;
+            const on = [name, p.name].some((word) => words.paint.trim().toLowerCase() === word.toLowerCase());
             return (
-              <button key={p.name} type="button" aria-label={p.name} aria-pressed={on} title={p.name} onClick={() => set("paint", p.name)} className={`flex size-11 items-center justify-center rounded-full transition-transform active:scale-95 ${on ? "shadow-[0_0_0_2px_var(--lg-tint)]" : ""}`}>
+              <button key={p.name} type="button" aria-label={name} aria-pressed={on} title={name} onClick={() => set("paint", name)} className={`flex size-11 items-center justify-center rounded-full transition-transform active:scale-95 ${on ? "shadow-[0_0_0_2px_var(--lg-tint)]" : ""}`}>
                 <span aria-hidden="true" className="flex size-8 items-center justify-center rounded-full shadow-[inset_0_0_0_1px_rgb(128_128_128/0.5),inset_0_6px_10px_-6px_rgb(255_255_255/0.7)]" style={{ background: p.hex }}>
                   {on && <IconCheck size={15} className={["White", "Silver", "Yellow"].includes(p.name) ? "text-black" : "text-white"} />}
                 </span>
@@ -197,28 +203,28 @@ function Studio({ posters, sizes, variants, delivery, shippingFlat, start }: Stu
             );
           })}
         </div>
-        <FormField id="car-notes" label="Anything special? (optional)" error={errors.notes} className="mt-4">
-          {(aria) => <textarea {...aria} {...input("notes")} rows={2} maxLength={LIMITS.carNotes} placeholder="Black wheels, carbon roof, body kit…" />}
+        <FormField id="car-notes" label={t.notes} error={errors.notes} className="mt-4">
+          {(aria) => <textarea {...aria} {...input("notes")} dir="auto" rows={2} maxLength={LIMITS.carNotes} placeholder={t.notesPlaceholder} />}
         </FormField>
 
         <div className="mt-5">
-          <Button variant="secondary" size="lg" className="w-full" onClick={showPreview} disabled={busy}><IconFrame size={18} /> {busy ? "Making your preview…" : preview.kind === "photo" || outdated ? "Make a new preview" : "Show me the preview"}</Button>
+          <Button variant="secondary" size="lg" className="w-full" onClick={showPreview} disabled={busy}><IconFrame size={18} /> {busy ? t.making : preview.kind === "photo" || outdated ? t.again : t.show}</Button>
         </div>
 
         <div className="mt-6 border-t-[0.5px] border-line pt-5">
-          <p className="spec mb-2">Background</p>
+          <p className="spec mb-2">{t.background}</p>
           <ColourSwitch value={colour} onChange={setColour} className="w-full max-w-[18rem]" />
           <div className="mt-4"><SizePicker sizes={sizes} variants={variants} value={sizeId} onChange={setSizeId} /></div>
         </div>
 
         <dl className="mt-5 space-y-1 rounded-[var(--lg-radius-sm)] bg-fill px-4 py-3 text-[0.9375rem] tabular-nums">
-          <div className="flex justify-between gap-4"><dt className="text-muted">Poster</dt><dd>{formatMoney(price)}</dd></div>
-          <div className="flex justify-between gap-4"><dt className="text-muted">Shipping</dt><dd>{shipping === 0 ? "Free" : formatMoney({ ...price, amount: shipping })}</dd></div>
-          <div className="flex justify-between gap-4 font-semibold"><dt>Total</dt><dd>{formatMoney({ ...price, amount: price.amount + shipping })}</dd></div>
+          <div className="flex justify-between gap-4"><dt className="text-muted">{t.posterLine}</dt><dd>{moneyText(price, lang)}</dd></div>
+          <div className="flex justify-between gap-4"><dt className="text-muted">{m.product.shipping}</dt><dd>{shipping === 0 ? m.common.price.free : moneyText({ ...price, amount: shipping }, lang)}</dd></div>
+          <div className="flex justify-between gap-4 font-semibold"><dt>{m.product.total}</dt><dd>{moneyText({ ...price, amount: price.amount + shipping }, lang)}</dd></div>
         </dl>
-        <Button type="submit" size="lg" className="mt-3 w-full"><IconCart size={18} /> {editing ? "Save changes" : "Add to cart"} <span aria-hidden="true">·</span> <OfferPrice value={variant.price} className="[&_*]:!text-inherit" /></Button>
+        <Button type="submit" size="lg" className="mt-3 w-full"><IconCart size={18} /> {editing ? t.save : m.product.addToCart} <span aria-hidden="true">·</span> <OfferPrice value={variant.price} className="[&_*]:!text-inherit" /></Button>
         <p className="mt-3 flex items-center gap-2 text-[0.9375rem] font-medium"><IconPackage size={17} className="flex-none text-subtle" /><DeliveryEstimate minDays={delivery.minDays} maxDays={delivery.maxDays} /></p>
-        <TrustPoints className="mt-3" items={["We check the car before printing", "Same price as our posters", "Demo checkout: no payment"]} />
+        <TrustPoints className="mt-3" items={[m.common.trust.checked, m.common.trust.samePrice, m.common.trust.demo]} />
       </form>
     </div>
   );

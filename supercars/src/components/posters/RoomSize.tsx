@@ -3,6 +3,9 @@
 import { useState } from "react";
 import type { PosterSize, SizeId } from "@/domain/catalog";
 import type { PosterColour } from "@/domain/poster";
+import { dirOf, ltr } from "@/i18n/config";
+import { sizeText } from "@/i18n/format";
+import { useI18n } from "@/i18n/use-i18n";
 import { PosterFaceImage } from "./PosterImage";
 import { ColourSwitch } from "./ColourSwitch";
 
@@ -34,16 +37,17 @@ function Room({ slug, colour, shown }: { readonly slug: string; readonly colour:
   const view = camera(shown, total);
   const alone = shown.length === 1 ? placed[0]! : null;
   const card = alone ? { left: alone.left + alone.size.widthCm + CARD.gap, top: ROOM.hangAt - CARD.height } : null;
-  const names = shown.map((s) => s.label).join(", ");
+  const { lang, m } = useI18n();
+  const names = shown.map((s) => sizeText(s.label, lang)).join(lang === "ar" ? "، " : ", ");
   const label = (key: string, text: string, x: number, y: number) => (
-    <span key={key} className="room-label" style={{ ["--x" as string]: x, ["--y" as string]: y }}>{text}</span>
+    <span key={key} dir={dirOf(lang)} className="room-label" style={{ ["--x" as string]: x, ["--y" as string]: y }}>{text}</span>
   );
 
   return (
     <div
       className="room"
       role="img"
-      aria-label={alone ? `A ${names} poster on a living room wall, next to a bank card, true to scale` : `Posters of ${names} side by side above a sofa, true to scale`}
+      aria-label={alone ? m.room.oneLabel(names) : m.room.manyLabel(names)}
       style={{ ["--wide" as string]: view.wide, ["--narrow" as string]: view.narrow, ["--cx" as string]: view.cx, ["--cy-wide" as string]: view.cy, ["--cy-narrow" as string]: view.cyNarrow }}
     >
       <div className="room-scene" aria-hidden="true">
@@ -65,8 +69,8 @@ function Room({ slug, colour, shown }: { readonly slug: string; readonly colour:
         )}
       </div>
       <div className="room-labels" aria-hidden="true" key={names}>
-        {placed.map(({ size, left }) => label(size.id, shown.length > 2 ? size.label.replace(" cm", "") : size.label, left + size.widthCm / 2, ROOM.hangAt))}
-        {card && label("card", "Bank card", card.left + CARD.width / 2, ROOM.hangAt)}
+        {placed.map(({ size, left }) => label(size.id, shown.length > 2 ? (lang === "ar" ? ltr(size.label.replace(" cm", "")) : size.label.replace(" cm", "")) : sizeText(size.label, lang), left + size.widthCm / 2, ROOM.hangAt))}
+        {card && label("card", m.room.bankCard, card.left + CARD.width / 2, ROOM.hangAt)}
       </div>
     </div>
   );
@@ -77,22 +81,23 @@ export function RoomCompare({ slug, colour, sizes, start }: { readonly slug: str
   const [on, setOn] = useState<readonly SizeId[]>(start);
   const shown = sizes.filter((s) => on.includes(s.id));
   const all = shown.length === sizes.length;
+  const { lang, m } = useI18n();
   // The last one stays: an empty wall helps nobody.
   const toggle = (id: SizeId) => setOn(on.includes(id) ? (on.length > 1 ? on.filter((x) => x !== id) : on) : [...on, id]);
   const chip = (pressed: boolean) =>
     `tap inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full px-3 text-[0.875rem] font-medium tabular-nums transition-colors sm:px-4 ${pressed ? "bg-[var(--fg)] text-[var(--lg-bg)]" : "bg-fill text-muted hover:text-fg"}`;
   return (
     <div>
-      <div role="group" aria-label="Sizes on the wall" className="mb-4 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
+      <div role="group" aria-label={m.room.group} className="mb-4 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
         {sizes.map((s) => (
-          <button key={s.id} type="button" aria-pressed={on.includes(s.id)} onClick={() => toggle(s.id)} className={chip(on.includes(s.id))}>{s.label}</button>
+          <button key={s.id} type="button" aria-pressed={on.includes(s.id)} onClick={() => toggle(s.id)} className={chip(on.includes(s.id))}>{sizeText(s.label, lang)}</button>
         ))}
         <button type="button" onClick={() => setOn(all ? ["40x60"] : sizes.map((s) => s.id))} className="tap inline-flex min-h-11 items-center justify-center rounded-full px-4 text-[0.875rem] font-medium text-tint-ink underline-offset-4 hover:underline max-sm:col-span-2">
-          {all ? "Show only one" : "Show all four"}
+          {all ? m.room.onlyOne : m.room.all}
         </button>
       </div>
       <Room slug={slug} colour={colour} shown={shown} />
-      <p className="mt-3 text-[0.8125rem] text-subtle">True to scale. {shown.length === 1 ? "The bank card is 8.6 × 5.4 cm, like every bank card. Add a second size to compare." : "The sofa is about 2.2 m wide. Leave only one size on to see it next to a bank card."}</p>
+      <p className="mt-3 text-[0.8125rem] text-subtle">{shown.length === 1 ? m.room.oneNote : m.room.manyNote}</p>
     </div>
   );
 }
@@ -100,12 +105,13 @@ export function RoomCompare({ slug, colour, sizes, start }: { readonly slug: str
 /** Home: the room with its own black/white switch. */
 export function RoomSection({ slug, title, sizes }: { readonly slug: string; readonly title: string; readonly sizes: readonly PosterSize[] }) {
   const [colour, setColour] = useState<PosterColour>("black");
+  const { m } = useI18n();
   return (
     <section aria-labelledby="size-title" className="container-x section-t">
       <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
         <div>
-          <h2 id="size-title" className="h-display h-section">See it at its real size.</h2>
-          <p className="lead mt-3 max-w-[40rem]">The {title} in four sizes. Tap a size to add it or take it away.</p>
+          <h2 id="size-title" className="h-display h-section">{m.home.sizeTitle}</h2>
+          <p className="lead mt-3 max-w-[40rem]">{m.home.sizeLead(title)}</p>
         </div>
         <ColourSwitch value={colour} onChange={setColour} />
       </div>

@@ -2,6 +2,8 @@
 
 import type { PosterSize, ProductVariant, SizeId } from "@/domain/catalog";
 import { OfferPrice } from "@/components/offers/OfferPrice";
+import { sizeText } from "@/i18n/format";
+import { useI18n } from "@/i18n/use-i18n";
 
 /** The four sizes with their prices; the little outline beside each one is to scale. */
 export function SizePicker({ sizes, variants, value, onChange }: {
@@ -10,9 +12,10 @@ export function SizePicker({ sizes, variants, value, onChange }: {
   readonly value: SizeId;
   readonly onChange: (id: SizeId) => void;
 }) {
+  const { lang, m } = useI18n();
   return (
     <fieldset className="border-0 p-0">
-      <legend className="spec mb-2 p-0">Size</legend>
+      <legend className="spec mb-2 p-0">{m.product.size}</legend>
       <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
         {sizes.map((s) => {
           const variant = variants.find((v) => v.sizeId === s.id);
@@ -25,7 +28,7 @@ export function SizePicker({ sizes, variants, value, onChange }: {
                 <span className={`block rounded-[2px] ${on ? "bg-[var(--lg-tint-fill)]" : "bg-[var(--line-strong)]"}`} style={{ width: `${s.widthCm * 0.043}rem`, height: `${s.heightCm * 0.043}rem` }} />
               </span>
               <span className="min-w-0">
-                <span className="block whitespace-nowrap text-[0.9375rem] font-semibold tabular-nums">{s.label}</span>
+                <span className="block whitespace-nowrap text-[0.9375rem] font-semibold tabular-nums">{sizeText(s.label, lang)}</span>
                 <OfferPrice value={variant.price} className="mt-0.5 block text-[0.9375rem]" />
               </span>
             </label>

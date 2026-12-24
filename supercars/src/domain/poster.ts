@@ -3,7 +3,6 @@
 
 export type PosterColour = "black" | "white";
 export const POSTER_COLOURS: readonly PosterColour[] = ["black", "white"];
-export const COLOUR_LABEL: Record<PosterColour, string> = { black: "Black", white: "White" };
 
 /** The three product pictures of every poster. */
 export type PosterView = "front" | "side" | "room";

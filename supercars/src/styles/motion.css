@@ -274,6 +274,7 @@
 
 /* ---------- the way of an order: the line fills up to today ---------- */
 .step-line { transform-origin: 0 0; animation: step-line 0.5s var(--d, 0ms) var(--lg-ease) both; }
+[dir="rtl"] .step-line { transform-origin: 100% 0; }
 @keyframes step-line { from { transform: scale(1, 0); } to { transform: none; } }
 @media (min-width: 768px) { @keyframes step-line { from { transform: scale(0, 1); } to { transform: none; } } }
 

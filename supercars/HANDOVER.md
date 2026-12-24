@@ -93,11 +93,15 @@ The user's words: *"there is no styles, only the current style"*, *"Made with yo
 - **Pages retold in pictures:** Track (`TrackHero`, `TrackingResult`, `OrderTimeline`), About, How it works.
 - **Not checked:** a real phone, Safari/iPhone, the live site, a real picture preview.
 
+## 5f. Always dark, Arabic and English (built 2026-12-24; published the same day on the user's "Publish it")
+
+The user asked: remove the light/dark choice (always dark), add Arabic and English, Arabic first and in Syrian dialect. Done as described in README "Languages". The Arabic text has not yet been reviewed by the user. Pages moved to `src/app/[lang]/`.
+
 ## 6. Codebase map and rules
 
 ```
-src/app/          routes (/, /cars, /cars/[slug], /your-car, /how-it-works, /about, /checkout, /order/success/[id],
-                  /track, /shipping, /privacy, /terms, /legal), API routes, sitemap
+src/app/[lang]/   pages, each in Arabic and English (/, /cars, /cars/[slug], /your-car, /how-it-works, /about, /checkout, /order/success/[id],
+                  /track, /shipping, /privacy, /terms, /legal). src/app/api and sitemap sit beside it; words in src/i18n
 src/components/   home (GalleryHero, GalleryWalk, HomeSections) · posters (explorer, product page, viewer, row, OwnPoster, RoomSize,
                   LinePicture) · own-car · sell (OwnCarBand, GiftSection, Faq) · motion (Tilt) · showroom (PageHero)
                   · layout (Header with the only navigation) · cart · checkout · orders · offers · support · ui
@@ -110,10 +114,10 @@ tests/unit (Vitest) and tests/e2e (Playwright, desktop + mobile projects)
 ```
 
 **Design rules, each enforced by tests (`tests/e2e/funnel.spec.ts`, `tests/unit/site-structure.test.ts`):**
-- Navigation only in the header (Cars, Your own car, How it works, About, Track order, cart); on phones the same links are in one menu. Footer = legal links, chat, theme. No bottom tab bar, no floating chat button.
+- Navigation only in the header (Cars, Your own car, How it works, About, Track order, cart); on phones the same links are in one menu. Footer = legal links and chat. The language button is in the header. No bottom tab bar, no floating chat button.
 - **One generic "Choose your car" button per page**: the page's own on Home (the header's appears after it scrolls away), the header's on information pages, none on `/cars`, car pages, `/your-car` or confirmation (checkout's empty cart offers its own).
 - Length budgets (page height ÷ viewport at 390×844, 768×1024, 1440×900) are per page and per screen in `tests/e2e/funnel.spec.ts`, which holds the current numbers. Home's headline, button and three posters fit the first screen; so does a car page's order button.
-- Light is the default theme; `.gallery-dark` walls, where posters hang, are dark in both themes. Axe WCAG 2.1 AA must stay clean in both themes; no horizontal scroll at 8 widths.
+- **Always dark, two languages** (user, 2026-12-24): no light theme or theme switch. Arabic (light Syrian dialect, not formal) is what a first visit gets; English is one button away. See README "Languages"; every new sentence needs both. Axe WCAG 2.1 AA must stay clean in both languages; no horizontal scroll at 8 widths in either.
 - Liquid Glass rules: one accent (red) for things you can act on; glass only on floating chrome; content on solid cards; no bottom tab bar; small labels are sentence case (no uppercase tracked micro-text).
 - `src/data/*` is never imported by UI (ESLint-enforced); read through repositories.
 

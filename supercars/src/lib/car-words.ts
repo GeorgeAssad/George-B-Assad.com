@@ -38,6 +38,10 @@ export const PAINTS: readonly Paint[] = [
 const MORE: readonly (readonly [RegExp, string])[] = [
   [/purple|violet/i, "#5f3a9c"], [/brown|bronze/i, "#7a5236"], [/gold|champagne/i, "#c9a55a"], [/beige|cream|ivory/i, "#e3d7bd"],
   [/pink/i, "#e48bb0"], [/gray/i, "#7d8188"], [/turquoise|teal|miami/i, "#16a5b8"], [/navy/i, "#1c2c5c"], [/burgundy|maroon|wine/i, "#6f1524"],
+  // The same in Arabic.
+  [/كحلي/, "#1c2c5c"], [/خمري|عنابي/, "#6f1524"], [/بنفسجي|ليلكي/, "#5f3a9c"], [/بني|برونز/, "#7a5236"], [/ذهبي|دهبي/, "#c9a55a"],
+  [/بيج|كريمي/, "#e3d7bd"], [/زهري|وردي/, "#e48bb0"], [/تركواز/, "#16a5b8"], [/[أا]سود/, "#2b2c30"], [/[أا]بيض/, "#f3f3f1"], [/فضي/, "#c3c7cc"],
+  [/رمادي|رصاصي/, "#7d8188"], [/[أا]حمر/, "#d0141c"], [/[أا]زرق/, "#1f4fb8"], [/[أا]خضر/, "#1d7a4a"], [/[أا]صفر/, "#f2c200"], [/برتقالي/, "#f0700f"],
 ];
 
 /** A colour for the preview from words like "Nardo Grey". Neutral when we do not know it. */
